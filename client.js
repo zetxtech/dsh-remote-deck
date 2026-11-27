@@ -1839,6 +1839,48 @@ window.__ModuleLoader__.load({
       .rd-btn.primary:hover:not([disabled]) { filter:brightness(.94) }
       .rd-btn.sm { height:28px;padding:0 10px;font-size:12px;border-radius:var(--dsw-radius-sm,8px) }
 
+      /* ================= 机器对话框 · 统一设计层 =================
+         A form dialog reads top-down in one column; the add flow pairs the
+         import list with the form. Everything else here is spacing and type. */
+      /* The dialog lives inside .rd-overlay, whose text-align:center serves the
+         empty states — a form must not inherit it. */
+      .rd-modal { text-align:left;border-radius:16px;box-shadow:0 24px 64px rgba(0,0,0,.45);border:.5px solid var(--dsw-alias-border-l2,#e8e8ec) }
+      .rd-modal-host { width:auto;height:auto;min-width:520px;max-width:min(940px,92vw);max-height:min(84vh,760px) }
+      .rd-modal-host:has(.rd-mleft3) { min-width:min(900px,92vw) }
+      .rd-mhead3 { display:flex;align-items:flex-start;gap:12px;padding:18px 20px 14px;border-bottom:.5px solid var(--dsw-alias-border-l2,#e8e8ec) }
+      .rd-mtitle { font-size:15px;font-weight:600;line-height:22px }
+      .rd-msub { margin-top:3px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary,#8f959e) }
+      .rd-mclose { margin-left:auto;width:28px;height:28px;border-radius:var(--dsw-radius-sm,8px);flex:none }
+      .rd-mbody3 { flex:1;min-height:0;display:flex }
+      .rd-mleft3 { width:320px;padding:16px 18px;background:var(--dsw-alias-bg-layer-2,rgba(15,23,42,.03));border-right:.5px solid var(--dsw-alias-border-l2,#e8e8ec) }
+      .rd-mright3 { flex:1;min-width:0;padding:18px 20px;gap:14px;overflow:auto }
+      .rd-formtitle { font-size:12.5px;font-weight:600;line-height:18px }
+      .rd-formsub { margin-top:3px;font-size:11.5px;line-height:17px;color:var(--dsw-alias-label-secondary,#8f959e) }
+      /* One label above its control, left-aligned, in a quiet secondary voice. */
+      .rd-field { display:flex;flex-direction:column;gap:6px;min-width:0 }
+      .rd-field > label { font-size:12px;line-height:16px;color:var(--dsw-alias-label-secondary,#8f959e);text-align:left }
+      .rd-grid2 { display:grid;grid-template-columns:1fr 1fr;gap:12px }
+      .rd-grid3 { display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:12px;align-items:end }
+      .rd-mright3 .rd-grid3 { grid-template-columns:110px minmax(0,1fr) auto }
+      .rd-input { height:36px;box-sizing:border-box;padding:0 12px;border:.5px solid var(--dsw-alias-border-l2,#e8e8ec);border-radius:var(--dsw-radius-sm,8px);background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#1f2329);font:inherit;font-size:13px;width:100% }
+      .rd-input:focus { outline:2px solid var(--dsw-alias-state-business-primary,#1d6fc4);outline-offset:-1px;border-color:transparent }
+      .rd-seg { height:36px;padding:2px;border-radius:var(--dsw-radius-sm,8px);background:var(--dsw-alias-bg-layer-2,rgba(15,23,42,.05)) }
+      .rd-seg button { font:inherit;font-size:12.5px;padding:0 14px;height:32px;border-radius:6px }
+      /* Switches read as rows: the explanation belongs beside the control. */
+      .rd-toggles { flex-direction:column;gap:2px;margin-top:2px }
+      .rd-tg { display:flex;align-items:center;gap:12px;min-height:44px;padding:8px 0;font-size:13px }
+      .rd-tg small { margin-top:2px;font-size:11.5px }
+      .rd-tg .switch { order:2;margin-left:auto }
+      .rd-tg > div { order:1 }
+      .rd-mfoot3 { margin-top:auto;gap:8px;padding:14px 20px;border-top:.5px solid var(--dsw-alias-border-l2,#e8e8ec) }
+      .rd-mright3 .rd-mfoot3 { margin:6px -20px 0;padding:14px 20px 0;border-top:.5px solid var(--dsw-alias-border-l2,#e8e8ec) }
+      .rd-testok { margin-top:0;padding:10px 12px;font-size:12px;border-radius:var(--dsw-radius-sm,8px) }
+      .rd-err { font-size:12px;line-height:18px }
+      .rd-import { margin-top:8px }
+      .rd-improw { padding:9px 10px;border-radius:var(--dsw-radius-sm,8px);margin-top:6px }
+      .rd-importbtn { margin-top:12px }
+      .rd-cfg { height:32px;border-radius:var(--dsw-radius-sm,8px);font-size:11.5px }
+
     `
 
     let styleInjected = false
@@ -2342,7 +2384,11 @@ window.__ModuleLoader__.load({
           : null,
         h('div', { className: 'rd-toggles' },
           toggleSwitch(t('启动时自动连接'), t('DSH 启动后自动拨通'), form.autoConnect, (value) => set({ autoConnect: value })),
-          toggleSwitch(t('保存后立即连接'), t('省一次点击'), form.connectAfter, (value) => set({ connectAfter: value })),
+          // Only the add flow can connect something for the first time; editing an
+          // existing host has nothing to connect.
+          record === null
+            ? toggleSwitch(t('保存后立即连接'), t('省一次点击'), form.connectAfter, (value) => set({ connectAfter: value }))
+            : null,
         ),
         tested
           ? h('div', { className: 'rd-testok' },
@@ -2354,10 +2400,11 @@ window.__ModuleLoader__.load({
         error ? h('div', { className: 'rd-err' }, friendlyText(error)) : null,
         h('div', { className: 'rd-mfoot3' },
           h('button', { className: 'rd-btn', disabled: busy !== '', onClick: test }, busy === 'test' ? t('测试中…') : t('测试连接')),
+          form.id ? h('button', { className: 'rd-btn danger', disabled: busy !== '', onClick: remove }, t('删除')) : null,
           h('div', { style: { marginLeft: 'auto', display: 'flex', gap: 8 } },
-            form.id ? h('button', { className: 'rd-btn danger', disabled: busy !== '', onClick: remove }, t('删除')) : null,
             h('button', { className: 'rd-btn', onClick: closeDialog }, t('取消')),
-            h('button', { className: 'rd-btn primary', disabled: busy !== '', onClick: save }, busy === 'save' ? t('保存中…') : t('保存并连接')),
+            h('button', { className: 'rd-btn primary', disabled: busy !== '', onClick: save },
+              busy === 'save' ? t('保存中…') : (record === null && form.connectAfter ? t('保存并连接') : t('保存'))),
           ),
         ),
       )

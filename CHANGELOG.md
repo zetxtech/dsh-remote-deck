@@ -11,6 +11,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - v1.1.0: full xterm.js terminal, i18n (zh/en), explicit debug switch, virtualized large folders.
 
+## [1.37.0] - 2026-11-27
+
+### Changed
+
+- **The machine dialogs were rebuilt.** They sat inside the console's `.rd-overlay`, which carries `text-align: center` for
+  the empty states, so every title, label and hint in the form was centred — a form cannot inherit that. The modal now
+  states its own alignment, and the rest of the dialog follows one column of thought: a 15px title with a quiet
+  description, labels above their controls in a secondary 12px voice, 36px inputs, switches that read as rows with the
+  switch at the end, and a footer closed by a hairline.
+- **Editing and adding no longer pretend to be the same dialog.** Editing shows only the form — no `~/.ssh/config`
+  request, no import list — its primary action says 保存 rather than 保存并连接, and the 保存后立即连接 switch is gone because
+  there is nothing to connect yet. Adding keeps the import column beside the form.
+- 删除 moved away from the primary action to sit beside 测试连接, where a destructive action belongs.
+
+### Notes
+
+- Both dialogs, and the settings section, now render as standalone pages in the design preview (`dialog-edit.html`,
+  `dialog-add.html`, `settings.html`), so their look can be reviewed without installing the plugin.
+
 ## [1.36.0] - 2026-11-17
 
 ### Changed
