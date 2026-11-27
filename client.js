@@ -1776,13 +1776,18 @@ window.__ModuleLoader__.load({
          hierarchy — a page header, section rules, 48px rows, a quiet metric
          cluster. Earlier fragments for the same selectors remain above; this
          block sits last inside the stylesheet and therefore wins. */
-      .rd-console { background:var(--dsw-alias-bg-base) }
-      .rd-ctop { display:flex;align-items:flex-start;gap:16px;padding:22px 28px 16px;border-bottom:0 }
+      /* The page's own surface, then one centred column that holds the header,
+         the rail and the pane — so the title and the actions share its edges. */
+      .rd-console { background:#ffffff }
+      [data-rd-theme="dark"] .rd-console { background:#151517 }
+      .rd-ctop { display:flex;align-items:flex-start;gap:16px;padding:22px 32px 16px;border-bottom:0;
+        width:100%;max-width:1280px;margin:0 auto;box-sizing:border-box }
       .rd-ctop .t { font-size:20px;font-weight:600;line-height:28px;letter-spacing:-.01em }
       .rd-ctop .s { display:block;margin-top:3px;font-size:12.5px;line-height:18px;color:var(--dsw-alias-label-secondary) }
       .rd-ctop .r { margin-left:auto;display:flex;align-items:center;gap:8px;flex:none }
-      .rd-cbody { flex:1;min-height:0;display:flex;padding:0 }
-      .rd-rail2 { width:232px;flex:none;margin:16px 0 16px 16px;padding:8px;background:var(--dsw-alias-bg-layer-2);border:0;border-radius:var(--dsw-radius-lg,16px);gap:8px }
+      .rd-cbody { flex:1;min-height:0;display:flex;padding:0;
+        width:100%;max-width:1280px;margin:0 auto;box-sizing:border-box }
+      .rd-rail2 { width:232px;flex:none;margin:16px 16px 16px 0;padding:8px;background:var(--dsw-alias-bg-layer-2);border:0;border-radius:var(--dsw-radius-lg,16px);gap:8px }
       .rd-rail2 .rh2 { padding:12px 10px 6px;font-size:11.5px;font-weight:500;color:var(--dsw-alias-label-tertiary) }
       .rd-rail2 .railfoot2 { border-top:0;padding:12px 10px 0;font-size:11px;color:var(--dsw-alias-label-tertiary);line-height:1.6 }
       .rd-host2 { min-height:48px;padding:6px 10px;border:0;border-radius:var(--dsw-radius-sm,8px) }
@@ -1792,8 +1797,8 @@ window.__ModuleLoader__.load({
       .rd-host2 .nm2 { font-size:13.5px;font-weight:500 }
       .rd-host2 .meta2 { font-size:11.5px;color:var(--dsw-alias-label-secondary) }
       .rd-host2 .lat2 { font-size:11.5px;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums }
-      .rd-cpane { padding:20px 28px 32px }
-      .rd-cpane > .rd-cwrap, .rd-cpane > .rd-overview, .rd-cpane > .rd-tabrow { max-width:900px }
+      .rd-cpane { padding:20px 32px 32px }
+      .rd-cpane > .rd-cwrap, .rd-cpane > .rd-overview, .rd-cpane > .rd-tabrow { max-width:none }
       .rd-cpane.term { padding:0 }
       .rd-tabrow { display:flex;align-items:center;gap:8px;margin:0 0 20px }
       /* Same outer height as the tab and the status: without it, align-items

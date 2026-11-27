@@ -11,6 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - v1.1.0: full xterm.js terminal, i18n (zh/en), explicit debug switch, virtualized large folders.
 
+## [1.38.0] - 2026-11-28
+
+### Changed
+
+- **The console is one centred column again, and the page has its own surface.** The header used to span the whole window —
+  the title against the left edge, the actions against the right — while the content sat in a differently sized column, so
+  nothing lined up. The page now paints `#151517` in dark and `#ffffff` in light, and a single 1280px column holds the
+  header, the rail and the pane: the title starts at the column's left edge and 刷新 / 添加机器 end at its right edge. The
+  pane no longer caps itself a second time.
+
 ## [1.37.1] - 2026-11-27
 
 ### Fixed
