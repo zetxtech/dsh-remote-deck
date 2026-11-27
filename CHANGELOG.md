@@ -11,6 +11,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - v1.1.0: full xterm.js terminal, i18n (zh/en), explicit debug switch, virtualized large folders.
 
+## [1.37.1] - 2026-11-27
+
+### Fixed
+
+- **A knock on a forwarded port while the SSH session was down could kill the whole application.** `RemoteHost.forwardOut`
+  threw synchronously when the host was not connected, and it is called from a `net.Server` connection callback — the throw
+  escaped the `.then/.catch` chain it was written into, became an uncaught exception, and DSH exited with
+  `fatal uncaught exception … REMOTE_DECK_NOT_CONNECTED`. That is what a browser tab left open on a forwarded URL does on
+  the next app start, before auto-connect has finished. `forwardOut` now returns a rejected promise, and the forward
+  server additionally contains any synchronous throw, closing that one socket instead of the process.
+
+### Notes
+
+- Two regression tests cover both shapes: the promise rejection, and a host whose `forwardOut` throws synchronously.
+  Reverting the fix makes the suite hang, which is the crash it prevents.
+
 ## [1.37.0] - 2026-11-27
 
 ### Changed
