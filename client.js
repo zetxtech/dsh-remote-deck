@@ -1422,10 +1422,13 @@ window.__ModuleLoader__.load({
       .rd-mright3 { flex:1;min-width:0;padding:16px 20px;display:flex;flex-direction:column;overflow:auto }
       .rd-formtitle { font-size:12px;font-weight:700 }
       .switch { width:34px;height:20px;border-radius:999px;background:var(--dsw-alias-state-idle-primary, #d7dbe1);position:relative;flex:none;cursor:pointer;transition:background .15s }
-      .switch::after { content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:2px;left:2px;box-shadow:0 1px 2px rgba(0,0,0,.15);transition:left .15s }
+      /* The knob is light when off and dark when on: on a brand-filled track the
+         dark knob is what reads, and label-* tokens invert with the theme, which
+         had made "on" light in dark mode. */
+      .switch::after { content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:2px;left:2px;box-shadow:0 1px 2px rgba(0,0,0,.15),0 0 0 .5px rgba(0,0,0,.06);transition:left .18s ease,background-color .18s ease }
       .switch.on { background:var(--dsw-alias-brand-primary,#1d6fc4) }
       .switch:focus-visible { outline:2px solid var(--dsw-alias-brand-primary,#1d6fc4);outline-offset:2px }
-      .switch.on::after { left:16px }
+      .switch.on::after { left:16px;background:var(--dsw-alias-bg-base,#151517) }
       .rd-formsub { font-size:10.5px;color:var(--dsw-alias-label-secondary,#8f959e);margin-top:3px;line-height:1.6 }
       .rd-formhint { font-size:10px;color:var(--dsw-alias-label-secondary,#8f959e);line-height:1.6 }
       .rd-link { color:var(--dsw-alias-state-business-primary);cursor:pointer;font-size:10.5px }
@@ -1492,7 +1495,8 @@ window.__ModuleLoader__.load({
       .rd-tab { border:0;border-radius:var(--dsw-radius-sm,8px);height:26px;padding:0 12px;background:transparent;color:var(--dsw-alias-label-secondary,#8f959e);font-size:12.5px;cursor:pointer }
       .rd-tab:hover:not(.on) { background:var(--dsw-alias-interactive-bg-hover,rgba(15,23,42,.05));color:var(--dsw-alias-label-primary,#1f2329) }
       .rd-tab.on { background:var(--dsw-alias-interactive-bg-active,var(--dsw-alias-interactive-bg-hover,rgba(15,23,42,.08)));color:var(--dsw-alias-label-primary,#1f2329);font-weight:500 }
-      .rd-terminal { display:flex;flex-direction:column;gap:0;flex:1;min-height:0 }
+      .rd-terminal { display:flex;flex-direction:column;gap:0;flex:1;min-height:0;background:var(--dsw-alias-bg-base,#0f1216) }
+      .rd-terminal > .rd-termout, .rd-terminal > .rd-xterm { border-radius:0 }
       /* ---- wide screens: DSH pages cap their content column too ---- */
       /* The console itself is the centred column now, so the inner wrappers
          only group content: no second cap, no second centring. */
@@ -1513,9 +1517,9 @@ window.__ModuleLoader__.load({
         .rd-rf-row { grid-template-columns:18px minmax(0,1fr) 84px }
         .rd-rf-rowtime { display:none }
       }
-      .rd-cpane.term { display:flex;flex-direction:column;overflow:hidden;padding:0 }
+      .rd-cpane.term { display:flex;flex-direction:column;overflow:hidden;padding:0 0 24px }
       /* The tab strip keeps its own inset; the terminal below it runs edge to edge. */
-      .rd-cpane.term > .rd-tabrow { flex:none;padding:0 14px;margin:0;flex-wrap:nowrap }
+      .rd-cpane.term > .rd-tabrow { flex:none;padding:20px 14px 0;margin:0;flex-wrap:nowrap }
       .rd-cpane.term > .rd-tabrow > .rd-tabs { padding:0;margin:0 }
       .rd-cpane.term > .rd-tabs, .rd-cpane.term > .rd-status { flex:none }
       .rd-cpane.term > .rd-terminal { flex:1;min-height:0 }
@@ -1540,7 +1544,8 @@ window.__ModuleLoader__.load({
       .rd-termplaceholder { color:var(--dsw-alias-label-tertiary) }
       .rd-termerror { color:#f85149;background:#161b22;padding:8px 12px;font-size:11px }
       .rd-ports { display:flex;flex-direction:column }
-      .rd-porthead { display:flex;align-items:center;gap:8px }
+      .rd-porthead { display:flex;align-items:flex-start;gap:8px }
+      .rd-porthead > .rd-btn { margin-left:auto;flex:none }
       .rd-portrow { display:flex;align-items:center;gap:9px;padding:10px 12px;border:1px solid var(--dsw-alias-border-l1, rgba(15,23,42,.1));border-radius:var(--dsw-radius-md,12px);margin-bottom:8px;font-size:11.5px }
       .rd-portmap { font-family:var(--rd-term-font,ui-monospace,Consolas,monospace);font-size:11px;color:var(--dsw-alias-label-secondary,#5f6672) }
       .rd-portarrow { color:var(--dsw-alias-label-secondary,#8f959e) }
@@ -1597,7 +1602,7 @@ window.__ModuleLoader__.load({
       .rd-edit-status { flex:none;padding:6px 12px 10px;color:var(--dsw-alias-label-tertiary,#8f959e);font-size:10.5px;font-variant-numeric:tabular-nums }
       .rd-edit-ro { flex:none;padding:1px 7px;border-radius:var(--dsw-radius-sm,8px);background:var(--dsw-alias-bg-module-platform,rgba(15,23,42,.05));color:var(--dsw-alias-label-secondary,#5f6672);font-size:10.5px }
       .rd-edit-area.readonly { opacity:.85;cursor:default }
-      .rd-edit-tabtitle { overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+      .rd-edit-tabtitle, .rd-rf-tabtitle { display:inline-flex;align-items:center;gap:6px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
       .rd-edit-cm { flex:1;min-height:0;margin:0 12px;border:.5px solid var(--dsw-alias-border-l2,#e8e8ec);border-radius:var(--dsw-radius-sm,8px);overflow:hidden }
       .rd-edit-pending { display:block;padding:10px 12px;color:var(--dsw-alias-label-tertiary,#8f959e);font-size:11.5px }
       .rd-edit-cm .CodeMirror { height:100%;background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#1f2329);font-family:var(--rd-term-font,ui-monospace,Consolas,monospace);font-size:12px;line-height:1.5 }
@@ -1766,7 +1771,7 @@ window.__ModuleLoader__.load({
       .rd-flist, .rd-wtable, .rd-porttable, .rd-portrow, .rd-portadd { border:0 }
       .rd-metrics { display:flex;flex-wrap:wrap;gap:14px 56px;margin:22px 0 2px }
       .rd-metric { flex:none }
-      .rd-rf-filter { width:200px }
+      .rd-rf-filter { width:200px;height:28px;padding:0 8px;font-size:12px;border-radius:var(--dsw-radius-sm,8px) }
       .rd-rf-state, .rd-empty { justify-content:center;text-align:center;padding:44px 16px;gap:10px }
       .rd-rf-statetitle, .rd-empty { font-size:13px;color:var(--dsw-alias-label-secondary,#8f959e) }
       .rd-sess { min-height:48px }
@@ -1799,7 +1804,7 @@ window.__ModuleLoader__.load({
       .rd-host2 .lat2 { font-size:11.5px;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums }
       .rd-cpane { padding:20px 32px 32px }
       .rd-cpane > .rd-cwrap, .rd-cpane > .rd-overview, .rd-cpane > .rd-tabrow { max-width:none }
-      .rd-cpane.term { padding:0 }
+      .rd-cpane.term { padding:0 0 24px }
       .rd-tabrow { display:flex;align-items:center;gap:8px;margin:0 0 20px }
       /* Same outer height as the tab and the status: without it, align-items
          centres three boxes whose line boxes differ and the texts drift apart. */
@@ -1827,7 +1832,9 @@ window.__ModuleLoader__.load({
       .rd-metric { min-width:0 }
       .rd-metric .k { font-size:11.5px;color:var(--dsw-alias-label-tertiary) }
       .rd-metric .v { margin-top:2px;font-size:20px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums }
+      /* No horizontal rules: the native page separates sections with spacing. */
       .rd-csect { display:flex;align-items:center;gap:8px;margin:28px 0 4px;padding-bottom:8px;border-bottom:.5px solid var(--dsw-alias-border-l2) }
+      .rd-csect.plain { padding-bottom:0;border-bottom:0 }
       .rd-csect .st2 { font-size:13px;font-weight:500 }
       .rd-csect .ct2 { margin-left:2px;font-size:12px;color:var(--dsw-alias-label-tertiary) }
       .rd-csect .rt2 { margin-left:auto;display:flex;gap:6px }
@@ -3372,7 +3379,7 @@ window.__ModuleLoader__.load({
       return h('div', { className: 'rd-ports' },
         h('div', { className: 'rd-porthead' },
           h('div', null,
-            h('div', { className: 'rd-csect', style: { margin: '0 0 4px' } },
+            h('div', { className: 'rd-csect plain', style: { margin: '0 0 4px' } },
               h('span', { className: 'st2' }, t('已转发')),
               h('span', { className: 'ct2' }, t('{n} 个 · 连接恢复后自动重建', { n: forwards.length })
                 + (agentCount > 0 ? ' · ' + t('{n} 个由 Agent 创建', { n: agentCount }) : '')),
@@ -6471,7 +6478,16 @@ window.__ModuleLoader__.load({
 
     function RemoteEditorTitle(props) {
       const filePath = editorFilePath(props)
-      return h('span', { className: 'rd-edit-tabtitle', title: filePath }, editorBaseName(filePath))
+      return h('span', { className: 'rd-edit-tabtitle', title: filePath },
+        h(Icon, { name: 'filetext', size: 13 }),
+        h('span', null, editorBaseName(filePath)))
+    }
+
+    /** The files tool tab: a folder glyph, so it reads differently from the editor. */
+    function RemoteFilesTitle() {
+      return h('span', { className: 'rd-rf-tabtitle' },
+        h(Icon, { name: 'folder', size: 13 }),
+        h('span', null, t('远端文件')))
     }
 
     const EDITOR_DRAFT_DELAY_MS = 500
@@ -8288,6 +8304,9 @@ window.__ModuleLoader__.load({
       ))
       offs.push(ctx.slots.inject('sidebar.right.pane.tab.title', () =>
         ctx.slots.register({ name: 'sidebar.right.pane.tab.title', key: EDIT_KIND }, RemoteEditorTitle),
+      ))
+      offs.push(ctx.slots.inject('sidebar.right.pane.tab.title', () =>
+        ctx.slots.register({ name: 'sidebar.right.pane.tab.title', key: REMOTE_FILES_ID }, RemoteFilesTitle),
       ))
       offs.push(ctx.slots.inject('settings.section', () =>
         ctx.slots.register({ name: 'settings.section', id: 'remote-deck', order: 30, label: () => t('远端工作台') }, RemoteDeckSettings),

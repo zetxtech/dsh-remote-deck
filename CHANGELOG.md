@@ -11,6 +11,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - v1.1.0: full xterm.js terminal, i18n (zh/en), explicit debug switch, virtualized large folders.
 
+## [1.39.0] - 2026-11-29
+
+### Fixed
+
+- **The tab row no longer jumps when 终端 is selected.** The terminal page had zeroed the pane's padding, so the tabs moved up by
+  20px on that tab alone; the tab row now carries that inset itself, and both paths measure the same.
+- **The switch reads the way a switch should.** The knob is light when off and dark when on, with a transition between. The
+  previous version took its colours from `label-primary` / `label-primary-foreground`, which invert with the theme — so
+  "on" came out light in dark mode and the knob was invisible against its own track.
+- **Content keeps its distance from the bottom** on every tab, the terminal included (24px), and the terminal's black strip is
+  gone: its container and the emulator share one background and the rounded corners that showed through are square now.
+- **The ports page** drops the rule under 已转发 (only there — the other sections keep theirs, as a `plain` modifier rather than
+  a global deletion) and moves 刷新 to the section's right edge.
+- **The remote-files tool has its own icon** (a folder, against the editor's file), registered as a tab title rather than
+  falling back to a default.
+- The file tool's filter input is 28px, level with the icon buttons beside it.
+
 ## [1.38.0] - 2026-11-28
 
 ### Changed
