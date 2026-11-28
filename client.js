@@ -205,6 +205,9 @@ window.__ModuleLoader__.load({
       "已保存，留空不修改": "Saved; leave blank to keep",
       "全选": "Select all",
       "跳板机（ProxyJump）": "Jump host (ProxyJump)",
+      "输入路径": "Type a path",
+      "输入远端路径后回车": "Type a remote path and press Enter",
+      "这个选择器只列出目录": "This picker lists directories only",
       "留空表示直连；多跳用逗号分隔，按顺序连接": "Leave blank to connect directly; separate multiple hops with commas, tried in order",
       "经 {hop}": "via {hop}",
       "经 {first} → {second}": "via {first} → {second}",
@@ -1496,24 +1499,28 @@ window.__ModuleLoader__.load({
       .rd-wshosts { display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px }
       .rd-hostchip { display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:7px;border:1px solid var(--dsw-alias-border-l1, rgba(15,23,42,.12));background:transparent;color:inherit;font-size:11px;cursor:pointer }
       .rd-hostchip.on { border-color:#a9c9ec;background:rgba(47,125,221,.08);color:#175a99 }
-      .rd-wscrumbs { display:flex;align-items:center;gap:2px;margin:2px 0 6px;font-family:var(--rd-term-font,ui-monospace,Consolas,monospace);font-size:10.5px;color:var(--dsw-alias-label-secondary,#5f6672);overflow:hidden;white-space:nowrap }
+      .rd-wscrumbs { flex:1;min-width:0;display:flex;align-items:center;gap:2px;font-family:var(--rd-term-font,ui-monospace,Consolas,monospace);font-size:12px;color:var(--dsw-alias-label-secondary,#5f6672);overflow:hidden;white-space:nowrap }
       .rd-wscrumbs .c3 { padding:1px 4px;border-radius:4px;cursor:pointer }
       .rd-wscrumbs .c3:hover { background:var(--dsw-alias-border-l1, rgba(15,23,42,.06)) }
       .rd-wscrumbs .sep3 { color:#c6ccd4 }
-      .rd-wsfilter { display:flex;align-items:center;gap:6px;height:28px;border:1px solid var(--dsw-alias-border-l1, rgba(15,23,42,.12));border-radius:7px;padding:0 8px;margin-bottom:8px;color:var(--dsw-alias-label-secondary,#8f959e) }
+      .rd-wsfilter { display:flex;align-items:center;gap:8px;height:28px;border:1px solid var(--dsw-alias-border-l2,#e8e8ec);border-radius:var(--dsw-radius-sm,8px);padding:0 8px;margin-bottom:10px;color:var(--dsw-alias-label-secondary,#8f959e) }
       .rd-wsfilter input { flex:1;border:0;outline:none;background:transparent;font-size:11.5px;color:inherit;min-width:0 }
       .rd-wtable { flex:1;min-height:0;border:.5px solid var(--dsw-alias-border-l2,#e8e8ec);border-radius:var(--dsw-radius-md,12px);overflow:auto;outline:none }
       .rd-wtable:focus { border-color:#a9c9ec;box-shadow:0 0 0 3px rgba(29,111,196,.1) }
       .rd-wthead { display:grid;grid-template-columns:1fr 92px 60px;gap:10px;padding:8px 12px;background:var(--dsw-alias-bg-layer-2, rgba(15,23,42,.03));border-bottom:1px solid var(--dsw-alias-border-l1, rgba(15,23,42,.07));font-size:10.5px;color:var(--dsw-alias-label-secondary,#8f959e);position:sticky;top:0 }
       .rd-wsrow { padding:10px 12px }
-      .rd-wsrow2 { display:grid;grid-template-columns:1fr 92px 60px;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--dsw-alias-border-l1, rgba(15,23,42,.05));font-size:12px;cursor:pointer }
+      .rd-pickbar { display:flex;align-items:center;gap:8px;margin:2px 0 10px }
+      .rd-pathinput3 { flex:1;min-width:0;height:28px;box-sizing:border-box;padding:0 8px;border:1px solid var(--dsw-alias-border-l2,#e8e8ec);border-radius:var(--dsw-radius-sm,8px);background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#1f2329);font-size:12px;outline:none }
+      .rd-wschip { flex:none;padding:2px 8px;border-radius:999px;background:var(--dsw-alias-bg-layer-2,rgba(15,23,42,.05));color:var(--dsw-alias-label-tertiary,#8f959e);font-size:11px }
+      .rd-wsicon { flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:var(--dsw-radius-sm,8px);background:var(--dsw-alias-bg-layer-2,rgba(15,23,42,.05));color:var(--dsw-alias-label-secondary,#5f6672) }
+      .rd-wsrow2 { display:grid;grid-template-columns:32px minmax(0,1fr) 92px 72px;gap:10px;align-items:center;height:48px;box-sizing:border-box;padding:0 8px;border:0;border-radius:var(--dsw-radius-sm,8px);font-size:13px;cursor:pointer }
       .rd-wsrow2:hover { background:var(--dsw-alias-bg-layer-2, rgba(15,23,42,.03)) }
       .rd-wsrow2.sel { background:rgba(29,111,196,.08);box-shadow:inset 2px 0 0 var(--dsw-alias-state-business-primary) }
       .rd-wsrow2 .nm4 { display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
       .rd-wsrow2 .dim2 { color:var(--dsw-alias-label-secondary,#8f959e);font-size:10.5px }
       .rd-wsfoot { display:flex;align-items:center;gap:8px;padding:9px 2px 0;font-size:10px;color:var(--dsw-alias-label-secondary,#8f959e) }
       .rd-wsfoot .rd-pill { margin-left:auto }
-      .rd-wspreview { width:304px;flex:none;border-left:1px solid var(--dsw-alias-border-l1, rgba(15,23,42,.08));background:var(--dsw-alias-bg-layer-2, rgba(15,23,42,.02));padding:14px 16px;display:flex;flex-direction:column;overflow:auto }
+      .rd-wspreview { width:304px;flex:none;border-left:.5px solid var(--dsw-alias-border-l2,#e8e8ec);background:var(--dsw-alias-bg-layer-2,rgba(15,23,42,.02));padding:16px;display:flex;flex-direction:column;gap:10px;overflow:auto;font-size:13px }
       .rd-wshost { display:flex;align-items:center;gap:7px;margin:8px 0 10px;font-size:11.5px;font-weight:600 }
       .rd-wshost .mono { font-family:var(--rd-term-font,ui-monospace,Consolas,monospace);font-size:10px;color:var(--dsw-alias-state-success-primary) }
       .rd-wspath { font-family:var(--rd-term-font,ui-monospace,Consolas,monospace);font-size:10.5px;color:var(--dsw-alias-label-secondary,#5f6672);background:var(--dsw-alias-bg-layer-2, rgba(15,23,42,.04));border-radius:7px;padding:7px 9px;word-break:break-all;margin-top:5px }
@@ -2621,6 +2628,9 @@ window.__ModuleLoader__.load({
       const [currentHost, setCurrentHost] = React.useState(hostId || '')
       const [listing, setListing] = React.useState(null)
       const [pathInput, setPathInput] = React.useState('')
+      // The path box is on demand: the breadcrumbs are the only place the
+      // current directory is shown until the user asks to type one.
+      const [pathOpen, setPathOpen] = React.useState(false)
       const [filter, setFilter] = React.useState('')
       const [selected, setSelected] = React.useState('')
       const [title, setTitle] = React.useState('')
@@ -2634,7 +2644,8 @@ window.__ModuleLoader__.load({
       const connections = (state && state.connections) || []
       const host = connections.find((row) => row.id === currentHost) || connections.find((row) => row.status === 'connected') || connections[0]
       const existing = ((state && state.workspaces) || []).filter((row) => host && row.connectionId === host.id)
-      const targetPath = ((pathInput.trim() || (listing && listing.path) || '').replace(/\/+$/, '')) || '/'
+      const targetPath = ((selected || (pathOpen ? pathInput.trim() : '') || (listing && listing.path) || '').replace(/\/+$/, '')) || '/'
+      const mkdirTarget = pathOpen ? pathInput.trim() : (listing ? listing.path : '')
 
       const load = React.useCallback(async (target, hostRow) => {
         if (!hostRow) return
@@ -2784,24 +2795,60 @@ window.__ModuleLoader__.load({
                 onClick: () => switchHost(row.id),
               }, h(Dot, { state: row.status }), row.name)),
             ),
-            h('div', { className: 'rd-pathbar' },
-              h('button', { className: 'rd-btn', disabled: !listing || !listing.parent || busy !== '', onClick: goParent }, h(Icon, { name: 'arrowleft', size: 12 })),
-              h('input', {
-                className: 'rd-input mono',
-                style: { flex: 1 },
-                value: pathInput,
-                spellCheck: false,
-                onChange: (event) => setPathInput(event.target.value),
-                onKeyDown: (event) => { if (event.key === 'Enter') void load(pathInput.trim() || '~', host) },
-              }),
-              h('button', { className: 'rd-btn', disabled: busy !== '', onClick: () => void load(pathInput.trim() || '~', host) }, t('前往')),
+            h('div', { className: 'rd-pickbar' },
               h('button', {
-                className: 'rd-btn',
-                disabled: busy !== '' || !pathInput.trim(),
-                title: t('创建输入框中的目录（包含缺失的父目录）'),
+                className: 'rd-ibtn',
+                disabled: !listing || !listing.parent || busy !== '',
+                title: t('上级目录'),
+                onClick: goParent,
+              }, h(Icon, { name: 'arrowleft', size: 14 })),
+              h('div', { className: 'rd-wscrumbs', title: listing ? listing.path : '' },
+                crumbs.map((crumb, index) => h(React.Fragment, { key: crumb.path },
+                  index > 0 && crumbs[index - 1].label !== '/' ? h('span', { className: 'sep3' }, '/') : null,
+                  h('span', { className: 'c3', onClick: () => void load(crumb.path, host) }, crumb.label),
+                )),
+                pathOpen
+                  ? h('input', {
+                    className: 'rd-pathinput3 mono',
+                    autoFocus: true,
+                    value: pathInput,
+                    spellCheck: false,
+                    placeholder: t('输入远端路径后回车'),
+                    'aria-label': t('输入路径'),
+                    onChange: (event) => setPathInput(event.target.value),
+                    onKeyDown: (event) => {
+                      if (event.key === 'Enter') {
+                        void load(pathInput.trim() || '~', host)
+                        setPathOpen(false)
+                        return
+                      }
+                      if (event.key === 'Escape') {
+                        event.stopPropagation()
+                        setPathOpen(false)
+                      }
+                    },
+                    onBlur: () => setPathOpen(false),
+                  })
+                  : null,
+              ),
+              pathOpen
+                ? null
+                : h('button', {
+                  className: 'rd-ibtn',
+                  title: t('输入路径'),
+                  'aria-label': t('输入路径'),
+                  onClick: () => {
+                    setPathInput(listing ? listing.path : '~')
+                    setPathOpen(true)
+                  },
+                }, h(Icon, { name: 'edit', size: 14 })),
+              h('button', {
+                className: 'rd-ibtn',
+                disabled: busy !== '' || mkdirTarget.length === 0,
+                title: t('在当前目录新建文件夹'),
                 onClick: () => {
                   void (async () => {
-                    const target = pathInput.trim()
+                    const target = mkdirTarget
                     if (!target || !host) return
                     setBusy('mkdir')
                     setError('')
@@ -2814,19 +2861,18 @@ window.__ModuleLoader__.load({
                     setBusy('')
                   })()
                 },
-              }, h(Icon, { name: 'plus', size: 12 })),
-              h('button', { className: 'rd-btn', disabled: busy !== '', onClick: () => void load(listing ? listing.path : '~', host) }, h(Icon, { name: 'refresh', size: 12 })),
-            ),
-            h('div', { className: 'rd-wscrumbs' },
-              crumbs.map((crumb, index) => h(React.Fragment, { key: crumb.path },
-                index > 0 && crumbs[index - 1].label !== '/' ? h('span', { className: 'sep3' }, '/') : null,
-                h('span', { className: 'c3', onClick: () => void load(crumb.path, host) }, crumb.label),
-              )),
+              }, h(Icon, { name: 'plus', size: 14 })),
+              h('button', {
+                className: 'rd-ibtn',
+                disabled: busy !== '',
+                title: t('刷新'),
+                onClick: () => void load(listing ? listing.path : '~', host),
+              }, h(Icon, { name: 'refresh', size: 14 })),
             ),
             h('div', { className: 'rd-wsfilter' },
-              h(Icon, { name: 'search', size: 12 }),
+              h(Icon, { name: 'search', size: 13 }),
               h('input', { placeholder: t('筛选当前目录'), value: filter, onChange: (event) => setFilter(event.target.value) }),
-              h('span', { className: 'rd-formhint' }, t('只显示目录')),
+              h('span', { className: 'rd-wschip', title: t('这个选择器只列出目录') }, t('只显示目录')),
             ),
             h('div', {
               className: 'rd-wtable',
@@ -2856,8 +2902,8 @@ window.__ModuleLoader__.load({
                     onClick: () => setSelected(dir.path),
                     onDoubleClick: () => enter(dir),
                   },
+                    h('span', { className: 'rd-wsicon' }, h(Icon, { name: 'folder', size: 16 })),
                     h('div', { className: 'nm4' },
-                      h(Icon, { name: 'folder', size: 13, style: { color: '#c1a06a' } }),
                       h('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, dir.name),
                     ),
                     h('span', { className: 'dim2' }, dir.mtime ? ago(dir.mtime) : ''),

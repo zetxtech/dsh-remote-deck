@@ -11,6 +11,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - v1.1.0: full xterm.js terminal, i18n (zh/en), explicit debug switch, virtualized large folders.
 
+## [1.42.0] - 2026-11-29
+
+### Changed
+
+- **The workspace picker uses this plugin's own file-browser pattern, and the location is shown once.** The dialog carried both an
+  editable path box ("前往") and a breadcrumb underneath it — the same directory stated twice. The breadcrumb is now the only
+  place the location appears; typing a path is an on-demand input behind a pencil in the same toolbar (`Enter` loads it,
+  `Escape`/blur closes it, and the pencil hides while it is open so there is never a second entry point).
+- The toolbar, filter, directory-only chip and rows follow the file page's measurements: 26px icon buttons, a 28px filter, 48px
+  rows with a 32px folder tile, no per-row rules, and the right column keeps every existing field with this dialog's own type
+  scale.
+
 ## [1.41.0] - 2026-11-29
 
 ### Fixed
