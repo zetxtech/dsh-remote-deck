@@ -11,6 +11,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - v1.1.0: full xterm.js terminal, i18n (zh/en), explicit debug switch, virtualized large folders.
 
+## [1.40.0] - 2026-11-29
+
+### Fixed
+
+- **The 远端文件 card in DSH's tool list has an icon.** The guide entry declares an `icon` component
+  (`SidebarRightGuideEntry.icon?: ComponentType<IconProps>`); without one, the guide drew its cube placeholder. The card now
+  shows a folder, so 工作区文件 / 新建终端 / 远端文件 / 浏览器 are told apart at a glance. The editor tab type stays off the guide,
+  which is why it needs no counterpart.
+- **Opening the terminal no longer shifts the page.** The terminal page had dropped the pane's horizontal padding, so the tab
+  row and the content moved 32px left the moment you switched. Both tabs now measure the same: tab row at x=336, y=92.
+- **A disconnected host no longer covers the page with an overlay.** It shows an inline note instead — the tab row stays, all
+  four tabs stay clickable, and a 连接 button sits at the note's end. The overlay is gone from the markup entirely.
+- **Importing no longer adds hosts you did not choose.** The dialog preselected every host that was not yet registered, so
+  "nothing selected" still imported a batch. Nothing is selected now, the button reads 导入选中 0 台 and is disabled, and 全选 /
+  清空 sit beside the count for when you do want them all.
+
 ## [1.39.0] - 2026-11-29
 
 ### Fixed

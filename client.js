@@ -199,6 +199,8 @@ window.__ModuleLoader__.load({
       "已保存": "Saved",
       "已保存到 {path}": "Saved to {path}",
       "已保存，留空不修改": "Saved; leave blank to keep",
+      "全选": "Select all",
+      "清空": "Clear",
       "已关闭": "Off",
       "已取消": "Cancelled",
       "已取消打包": "Archive cancelled",
@@ -1128,7 +1130,13 @@ window.__ModuleLoader__.load({
       .rd-chip { display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 11px;border:1px solid var(--dsw-alias-border-l2,#e8e8ec);border-radius:var(--dsw-radius-sm,8px);background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#1f2329);font-size:12px;white-space:nowrap }
       .rd-chip.idle { color:var(--dsw-alias-label-secondary,#8f959e) }
       .rd-chip.bad { border-color:rgba(180,35,24,.35);color:var(--dsw-alias-state-error-primary) }
-      .rd-overlay { display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:320px;padding:32px 16px;text-align:center }
+      /* Disconnected tabs keep the page skeleton: one inline row, never a cover. */
+      .rd-inline-note { display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:var(--dsw-radius-md,12px);background:var(--dsw-alias-bg-layer-2,rgba(15,23,42,.04)) }
+      .rd-inline-icon { flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:var(--dsw-radius-sm,8px);background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-secondary,#5f6672) }
+      .rd-inline-text { flex:1;min-width:0;display:flex;flex-direction:column;gap:2px }
+      .rd-inline-title { font-size:13px;font-weight:500 }
+      .rd-inline-hint { font-size:12px;color:var(--dsw-alias-label-secondary,#8f959e) }
+      .rd-inline-note > .rd-btn { flex:none;margin-left:auto }
       .rd-overlayicon { display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:var(--dsw-radius-md,12px);background:var(--dsw-alias-bg-layer-2,rgba(15,23,42,.04));color:var(--dsw-alias-label-secondary,#5f6672) }
       .rd-overlaytitle { font-size:14px;font-weight:600 }
       .rd-overlayhint { max-width:420px;color:var(--dsw-alias-label-secondary,#8f959e);font-size:12px;line-height:18px }
@@ -1517,9 +1525,9 @@ window.__ModuleLoader__.load({
         .rd-rf-row { grid-template-columns:18px minmax(0,1fr) 84px }
         .rd-rf-rowtime { display:none }
       }
-      .rd-cpane.term { display:flex;flex-direction:column;overflow:hidden;padding:0 0 24px }
+      .rd-cpane.term { display:flex;flex-direction:column;overflow:hidden;padding:0 32px 24px }
       /* The tab strip keeps its own inset; the terminal below it runs edge to edge. */
-      .rd-cpane.term > .rd-tabrow { flex:none;padding:20px 14px 0;margin:0;flex-wrap:nowrap }
+      .rd-cpane.term > .rd-tabrow { flex:none;padding:20px 0 0;margin:0;flex-wrap:nowrap }
       .rd-cpane.term > .rd-tabrow > .rd-tabs { padding:0;margin:0 }
       .rd-cpane.term > .rd-tabs, .rd-cpane.term > .rd-status { flex:none }
       .rd-cpane.term > .rd-terminal { flex:1;min-height:0 }
@@ -1804,7 +1812,7 @@ window.__ModuleLoader__.load({
       .rd-host2 .lat2 { font-size:11.5px;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums }
       .rd-cpane { padding:20px 32px 32px }
       .rd-cpane > .rd-cwrap, .rd-cpane > .rd-overview, .rd-cpane > .rd-tabrow { max-width:none }
-      .rd-cpane.term { padding:0 0 24px }
+      .rd-cpane.term { padding:0 32px 24px }
       .rd-tabrow { display:flex;align-items:center;gap:8px;margin:0 0 20px }
       /* Same outer height as the tab and the status: without it, align-items
          centres three boxes whose line boxes differ and the texts drift apart. */
@@ -2239,12 +2247,8 @@ window.__ModuleLoader__.load({
         try {
           const result = await call('/ssh-config', { timeoutMs: 10000 })
           setConfig(result)
-          if (record === null) {
-            const existing = new Set(((state && state.connections) || []).map((row) => row.name))
-            const next = {}
-            for (const entry of result.hosts) next[entry.alias] = !existing.has(entry.alias)
-            setPicked(next)
-          }
+          // Nothing is pre-selected: importing must follow an explicit choice.
+          if (record === null) setPicked({})
         } catch (failure) {
           setError(failure instanceof Error ? failure.message : String(failure))
         }
@@ -2447,7 +2451,21 @@ window.__ModuleLoader__.load({
               : config.hosts.length === 0
                 ? h('div', { className: 'rd-hint' }, config.exists ? t('配置里没有可导入的主机（通配符和 Match 会被跳过）。') : t('没有找到 ~/.ssh/config，可以直接在右侧手动填写。'))
                 : h('div', { className: 'rd-import' },
-                  h('div', { className: 'rd-formhint', style: { margin: '4px 0 2px' } }, t("检测到 {n} 台可用机器", { n: (config.hosts.length) })),
+                  h('div', { className: 'rd-impbar' },
+                    h('span', { className: 'rd-formhint' }, t("检测到 {n} 台可用机器", { n: (config.hosts.length) })),
+                    h('div', { className: 'rd-impactions' },
+                      h('button', {
+                        className: 'rd-btn sm',
+                        type: 'button',
+                        onClick: () => {
+                          const next = {}
+                          for (const entry of config.hosts) next[entry.alias] = true
+                          setPicked(next)
+                        },
+                      }, t('全选')),
+                      h('button', { className: 'rd-btn sm', type: 'button', onClick: () => setPicked({}) }, t('清空')),
+                    ),
+                  ),
                   config.hosts.map((entry) => h('label', { key: entry.alias, className: 'rd-improw' },
                     h('input', {
                       type: 'checkbox',
@@ -4528,14 +4546,16 @@ window.__ModuleLoader__.load({
               ? null
               : host.status !== 'connected'
                 ? h('div', { className: 'rd-cwrap' + (tab === 'terminal' ? ' full' : ''), style: tab === 'terminal' ? { maxWidth: 'none' } : null },
-                  h('div', { className: 'rd-overlay' },
-                    h('span', { className: 'rd-overlayicon' }, h(Icon, { name: 'server', size: 26 })),
-                    h('div', { className: 'rd-overlaytitle' }, host.status === 'connecting'
-                      ? t('正在连接 {host}…', { host: host.name })
-                      : host.status === 'error'
-                        ? t('连接失败')
-                        : t('未连接到 {host}', { host: host.name })),
-                    h('div', { className: 'rd-overlayhint' }, host.status === 'error' && hostIssue ? hostIssue.hint : t('连接后即可使用终端、文件与端口转发')),
+                  h('div', { className: 'rd-inline-note' },
+                    h('span', { className: 'rd-inline-icon' }, h(Icon, { name: 'server', size: 18 })),
+                    h('div', { className: 'rd-inline-text' },
+                      h('div', { className: 'rd-inline-title' }, host.status === 'connecting'
+                        ? t('正在连接 {host}…', { host: host.name })
+                        : host.status === 'error'
+                          ? t('连接失败')
+                          : t('未连接到 {host}', { host: host.name })),
+                      h('div', { className: 'rd-inline-hint' }, host.status === 'error' && hostIssue ? hostIssue.hint : t('连接后即可使用终端、文件与端口转发')),
+                    ),
                     host.status === 'connecting'
                       ? h('span', { className: 'rd-overlaywait' }, h('span', { className: 'rd-term-spinner', 'aria-hidden': 'true' }), t('连接中'))
                       : h('button', {
@@ -6483,6 +6503,11 @@ window.__ModuleLoader__.load({
         h('span', null, editorBaseName(filePath)))
     }
 
+    /** The guide card glyph: DSH draws its cube placeholder without one. */
+    function RemoteFilesGuideGlyph() {
+      return h(Icon, { name: 'folder', size: 16 })
+    }
+
     /** The files tool tab: a folder glyph, so it reads differently from the editor. */
     function RemoteFilesTitle() {
       return h('span', { className: 'rd-rf-tabtitle' },
@@ -8343,6 +8368,9 @@ window.__ModuleLoader__.load({
               order: 30,
               title: () => t('远端文件'),
               description: () => t('浏览、上传、下载与删除远端文件'),
+              // `SidebarRightGuideEntry.icon` is the only glyph hook; the editor
+              // type stays off the guide page entirely, so the two never collide.
+              icon: RemoteFilesGuideGlyph,
             }],
           }), 'remote-deck: files tab type')
           // The editor tab type is deliberately guide-less: the guide page keeps
