@@ -38,6 +38,10 @@ window.__ModuleLoader__.load({
       "SSH · {n} 台": "SSH · {n} hosts",
       "SSH 工作区": "SSH workspaces",
       "SSH 端口未开放": "SSH port not open",
+      "跳板机连不上目标机": "The jump host cannot reach the target",
+      "跳板机 {jump} 访问 {host}:{port} 被拒绝：确认目标机 sshd 已启动、端口正确，以及跳板机到它的网络与防火墙。": "Jump host {jump} was refused by {host}:{port}. Check that sshd is running on the target, that the port is right, and the network path and firewall between the hop and the target.",
+      "无法连接跳板机": "The jump host is unreachable",
+      "连不上跳板机 {jump}：确认它的地址、端口与登录凭据。": "Cannot reach jump host {jump}. Check its address, port and credentials.",
       "SSH 认证失败": "SSH authentication failed",
       "SSH 连接已断开": "SSH connection closed",
       "SSH 连接超时": "SSH connection timed out",
@@ -736,6 +740,26 @@ window.__ModuleLoader__.load({
       if (message.startsWith('remote-deck: ')) {
         const intended = message.slice('remote-deck: '.length)
         return { level: 'error', title: intended, hint: '', detail: message }
+      }
+      // A jump host changes what "connection refused" means: the refusal came from
+      // the hop, not from this machine, and the fix is somewhere else entirely.
+      const hop = /jump host (\S+) could not reach ([^\s:]+):(\d+)/.exec(message)
+      if (hop !== null) {
+        return {
+          level: 'error',
+          title: t('跳板机连不上目标机'),
+          hint: t("跳板机 {jump} 访问 {host}:{port} 被拒绝：确认目标机 sshd 已启动、端口正确，以及跳板机到它的网络与防火墙。", { jump: (hop[1]), host: (hop[2]), port: (hop[3]) }),
+          detail: message,
+        }
+      }
+      const hopSelf = /jump host (\S+):/.exec(message)
+      if (hopSelf !== null) {
+        return {
+          level: 'error',
+          title: t('无法连接跳板机'),
+          hint: t("连不上跳板机 {jump}：确认它的地址、端口与登录凭据。", { jump: (hopSelf[1]) }),
+          detail: message,
+        }
       }
       const codeText = describeCode(raw !== null && raw !== undefined && typeof raw === 'object' ? raw.code : '')
       if (codeText !== null) {

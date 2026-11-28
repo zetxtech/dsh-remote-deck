@@ -11,6 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - v1.1.0: full xterm.js terminal, i18n (zh/en), explicit debug switch, virtualized large folders.
 
+## [1.40.1] - 2026-11-29
+
+### Fixed
+
+- **A jump host no longer reports "SSH 端口未开放".** Both hop failures carry their own words — `jump host X: …` when the hop itself
+  cannot be reached, `jump host X could not reach H:P` when the hop cannot reach the target — but the diagnosis fell through to
+  the generic `ECONNREFUSED` branch, so a refusal *from the bastion* was read as "sshd may be down on your machine". Each segment
+  now has its own verdict and names both ends in the tooltip: 跳板机连不上目标机 / 无法连接跳板机. A plain refusal still says
+  SSH 端口未开放.
+
 ## [1.40.0] - 2026-11-29
 
 ### Fixed
