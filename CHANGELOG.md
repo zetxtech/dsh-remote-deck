@@ -11,6 +11,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - v1.1.0: full xterm.js terminal, i18n (zh/en), explicit debug switch, virtualized large folders.
 
+## [1.41.0] - 2026-11-29
+
+### Fixed
+
+- **ProxyJump now reaches the connection record, so a host that is only reachable through a bastion connects.** The backend has
+  always supported `jump` — the chain, the per-hop credentials, `forwardOut` into the target — but the client never sent it:
+  the import dropped `ProxyJump`, the dialog had no field for it, and saving a host omitted it (so editing a host silently
+  erased the jump it had). Import now expands the alias into a real address (`ProxyJump bastion` → `ops@bastion.example.com:2200`,
+  using the hop's `HostName`/`Port`/`User` from the same config), the dialog has a 跳板机（ProxyJump） field that prefills on edit,
+  and every save carries it.
+- Hosts using `ProxyCommand` are skipped at import with a notice rather than imported as if they were directly reachable — we
+  cannot run an external command, and pretending otherwise connects somewhere else.
+
+### Notes
+
+- Verified against a live bastion rather than by argument: with the plugin's own `RemoteHost`, a direct connection to the
+  target is refused (`ECONNREFUSED 127.0.0.1:22`) while the same target through `jump: 'zzs@…:10680'` connects and runs a
+  command (`CHAIN_OK ws`). The chain was never the broken part.
+
 ## [1.40.1] - 2026-11-29
 
 ### Fixed

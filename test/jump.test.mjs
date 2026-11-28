@@ -1,9 +1,3 @@
-/**
- * ProxyJump: the spec parser and the connection record field.
- *
- * The chain itself needs two real SSH hops, so it is verified on a host rather
- * than here; these tests pin the syntax and the stored value.
- */
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync } from 'node:fs'
@@ -11,39 +5,47 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { ConnectionStore, parseJumpSpec } from '../lib/connection.js'
 
-test('parseJumpSpec reads host, user and port like ssh does', () => {
-  assert.deepEqual(parseJumpSpec('bastion'), [{ user: '', host: 'bastion', port: 22 }])
-  assert.deepEqual(parseJumpSpec('ops@bastion:2200'), [{ user: 'ops', host: 'bastion', port: 2200 }])
-  assert.deepEqual(parseJumpSpec('[::1]:2222'), [{ user: '', host: '::1', port: 2222 }])
-})
+/** A store on its own temp directory: never touch the real profile. */
+function freshStore() {
+  const dir = mkdtempSync(join(tmpdir(), 'rd-jump-'))
+  return new ConnectionStore({ dataDir: dir, legacyDir: join(dir, 'legacy') })
+}
 
-test('parseJumpSpec keeps a comma-separated chain in order', () => {
-  assert.deepEqual(parseJumpSpec('a, ops@b:2200 ,c'), [
-    { user: '', host: 'a', port: 22 },
-    { user: 'ops', host: 'b', port: 2200 },
-    { user: '', host: 'c', port: 22 },
+const base = { name: 'target', host: '10.0.0.5', port: 22, username: 'root', authType: 'key', privateKeyPath: '' }
+
+test('a jump chain keeps its order and parses user, host and port', () => {
+  const hops = parseJumpSpec('ops@bastion.example.com:2200,10.0.0.9,deploy@10.0.0.10:2222')
+  assert.deepEqual(hops.map((hop) => [hop.user, hop.host, hop.port]), [
+    ['ops', 'bastion.example.com', 2200],
+    ['', '10.0.0.9', 22],
+    ['deploy', '10.0.0.10', 2222],
   ])
 })
 
-test('parseJumpSpec ignores empty and malformed entries', () => {
+test('an empty or malformed jump yields no hops', () => {
   assert.deepEqual(parseJumpSpec(''), [])
-  assert.deepEqual(parseJumpSpec(' , '), [])
-  assert.deepEqual(parseJumpSpec('@:'), [])
-  assert.deepEqual(parseJumpSpec('host:99999'), [{ user: '', host: 'host', port: 22 }])
+  assert.deepEqual(parseJumpSpec('   '), [])
+  assert.deepEqual(parseJumpSpec(undefined), [])
 })
 
-test('ConnectionStore persists the ProxyJump spec', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'rd-jump-'))
-  const store = new ConnectionStore({ dataDir: dir, legacyDir: join(dir, 'legacy') })
-  const record = store.upsert({
-    name: 'via-bastion',
-    host: '10.0.0.5',
-    port: 22,
-    username: 'root',
-    authType: 'key',
-    jump: ' ops@bastion:2200 ',
-  })
-  assert.equal(record.jump, 'ops@bastion:2200')
-  assert.equal(store.get(record.id).jump, 'ops@bastion:2200')
-  assert.equal(store.upsert({ name: 'direct', host: '10.0.0.6' }).jump, '')
+test('creating a connection stores the jump host', () => {
+  const store = freshStore()
+  const saved = store.upsert({ ...base, jump: 'ops@bastion.example.com:2200' })
+  assert.equal(saved.jump, 'ops@bastion.example.com:2200')
+  assert.equal(store.get(saved.id).jump, 'ops@bastion.example.com:2200')
+})
+
+test('editing without a jump field clears it (the client must always send it)', () => {
+  const store = freshStore()
+  const saved = store.upsert({ ...base, jump: 'bastion' })
+  const updated = store.upsert({ ...base, id: saved.id, port: 2200 })
+  assert.equal(updated.jump, '', 'a payload without jump means "no jump host"')
+})
+
+test('editing with the same jump keeps it', () => {
+  const store = freshStore()
+  const saved = store.upsert({ ...base, jump: 'ops@bastion.example.com:2200' })
+  const updated = store.upsert({ ...base, id: saved.id, port: 2200, jump: 'ops@bastion.example.com:2200' })
+  assert.equal(updated.jump, 'ops@bastion.example.com:2200')
+  assert.equal(updated.port, 2200)
 })

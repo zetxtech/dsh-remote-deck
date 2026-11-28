@@ -204,6 +204,13 @@ window.__ModuleLoader__.load({
       "已保存到 {path}": "Saved to {path}",
       "已保存，留空不修改": "Saved; leave blank to keep",
       "全选": "Select all",
+      "跳板机（ProxyJump）": "Jump host (ProxyJump)",
+      "留空表示直连；多跳用逗号分隔，按顺序连接": "Leave blank to connect directly; separate multiple hops with commas, tried in order",
+      "经 {hop}": "via {hop}",
+      "经 {first} → {second}": "via {first} → {second}",
+      "经 {first} → {second} 等 {n} 跳": "via {first} → {second} and {n} hops",
+      "已跳过 {n} 台使用 ProxyCommand 的机器": "Skipped {n} host(s) that use ProxyCommand",
+      "它们需要在机器设置里手工填写跳板机或改用 ProxyJump。": "Set their jump host by hand in the machine settings, or switch them to ProxyJump.",
       "清空": "Clear",
       "已关闭": "Off",
       "已取消": "Cancelled",
@@ -1214,6 +1221,7 @@ window.__ModuleLoader__.load({
       .rd-wrow:hover { background:var(--dsw-alias-interactive-bg-hover,rgba(15,23,42,.05)) }
       .rd-wrowicon { flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:var(--dsw-radius-sm,8px);background:var(--dsw-alias-bg-layer-2,rgba(15,23,42,.05));color:var(--dsw-alias-label-secondary,#5f6672) }
       .rd-wrowtext { flex:1;min-width:0;display:flex;flex-direction:column;gap:2px }
+      .rd-jumpmark { color:var(--dsw-alias-label-secondary,#8f959e) }
       .rd-wrowname { display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
       .rd-wrowtag { flex:none;padding:1px 6px;border-radius:var(--dsw-radius-xs,4px);background:var(--dsw-alias-bg-layer-2,rgba(15,23,42,.06));color:var(--dsw-alias-label-tertiary,#8f959e);font-size:10.5px }
       .rd-wrowpath { font-size:12px;color:var(--dsw-alias-label-secondary,#8f959e);overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
@@ -2203,6 +2211,56 @@ window.__ModuleLoader__.load({
 
     // ---------------------------------------------------------------- dialogs
 
+    /**
+     * `jump:bastion,ops@b2:2200` becomes `ops@bastion.example.com:2200,…`.
+     * Aliases resolve against the same `~/.ssh/config` read, unknown ones stay
+     * verbatim, order is preserved, and port 22 is left implicit.
+     */
+    function expandProxyJump(proxy, config, fallbackUser) {
+      if (typeof proxy !== 'string' || proxy.startsWith('jump:') !== true) return ''
+      const hosts = config !== null && config !== undefined && Array.isArray(config.hosts) ? config.hosts : []
+      const out = []
+      for (const part of proxy.slice('jump:'.length).split(',')) {
+        const text = part.trim()
+        if (text.length === 0) continue
+        let user = ''
+        let rest = text
+        const at = rest.lastIndexOf('@')
+        if (at > 0) {
+          user = rest.slice(0, at).trim()
+          rest = rest.slice(at + 1)
+        }
+        let port = ''
+        const colon = rest.lastIndexOf(':')
+        if (colon > 0) {
+          port = rest.slice(colon + 1).trim()
+          rest = rest.slice(0, colon)
+        }
+        const alias = rest.trim()
+        const hop = hosts.find((row) => row !== null && row !== undefined && row.alias === alias)
+        // Not in the config: hand the user's own text to the host unchanged.
+        if (hop === undefined) {
+          out.push(text)
+          continue
+        }
+        const finalUser = user.length > 0 ? user : (hop.user && hop.user.length > 0 ? hop.user : (fallbackUser || ''))
+        // HostName, never the alias: the alias only exists in ssh's own resolver.
+        const finalHost = hop.host && String(hop.host).length > 0 ? String(hop.host) : alias
+        const finalPort = port.length > 0 ? port : String(hop.port || 22)
+        out.push((finalUser.length > 0 ? finalUser + '@' : '') + finalHost + (finalPort === '22' ? '' : ':' + finalPort))
+      }
+      return out.join(',')
+    }
+
+    /** `ops@a:2200,b` → `经 ops@a:2200 → b` (two hops at most, then an ellipsis). */
+    function jumpLabel(value) {
+      const hops = String(value === undefined || value === null ? '' : value).split(',').map((row) => row.trim()).filter((row) => row.length > 0)
+      if (hops.length === 0) return ''
+      if (hops.length === 1) return t('经 {hop}', { hop: hops[0] })
+      if (hops.length === 2) return t('经 {first} → {second}', { first: hops[0], second: hops[1] })
+      return t('经 {first} → {second} 等 {n} 跳', { first: hops[0], second: hops[1], n: hops.length })
+    }
+
     function emptyHostForm(record) {
       return {
         id: record ? record.id : '',
@@ -2214,6 +2272,7 @@ window.__ModuleLoader__.load({
         privateKeyPath: record ? record.privateKeyPath : '',
         password: '',
         passphrase: '',
+        jump: record && typeof record.jump === 'string' ? record.jump : '',
         autoConnect: record ? Boolean(record.autoConnect) : false,
         connectAfter: record ? false : true,
         hasPassword: record ? Boolean(record.hasPassword) : false,
@@ -2292,22 +2351,32 @@ window.__ModuleLoader__.load({
           setBusy('import')
           setError('')
           try {
+            const skippedProxy = []
             for (const alias of selectedAliases) {
               const entry = (config && config.hosts || []).find((row) => row.alias === alias)
               if (!entry) continue
-              await call('/connections', {
-                method: 'POST',
-                body: {
-                  name: entry.alias,
-                  host: entry.host,
-                  port: entry.port,
-                  username: entry.user || 'root',
-                  authType: 'key',
-                  privateKeyPath: entry.identityFile || ((config && config.keys && config.keys[0]) || ''),
-                },
-              })
+              // ProxyCommand runs an external program we cannot reproduce: adding
+              // the host without it would connect directly and behave differently.
+              if (typeof entry.proxy === 'string' && entry.proxy.startsWith('proxy:')) {
+                skippedProxy.push(entry.alias)
+                continue
+              }
+              const body = {
+                name: entry.alias,
+                host: entry.host,
+                port: entry.port,
+                username: entry.user || 'root',
+                authType: 'key',
+                privateKeyPath: entry.identityFile || ((config && config.keys && config.keys[0]) || ''),
+              }
+              const jump = expandProxyJump(entry.proxy, config, entry.user || 'root')
+              if (jump.length > 0) body.jump = jump
+              await call('/connections', { method: 'POST', body })
             }
             await refresh()
+            if (skippedProxy.length > 0) {
+              pushNotice(t('已跳过 {n} 台使用 ProxyCommand 的机器', { n: skippedProxy.length }), t('它们需要在机器设置里手工填写跳板机或改用 ProxyJump。'))
+            }
             closeDialog()
           } catch (failure) {
             setError(failure instanceof Error ? failure.message : String(failure))
@@ -2357,6 +2426,7 @@ window.__ModuleLoader__.load({
               username: form.username.trim(),
               authType: form.authType,
               privateKeyPath: form.privateKeyPath.trim(),
+              jump: form.jump.trim(),
               autoConnect: form.autoConnect,
             }
             if (form.authType === 'password' && form.password) payload.password = form.password
@@ -2422,6 +2492,13 @@ window.__ModuleLoader__.load({
         form.authType === 'key'
           ? field(t('私钥口令（可选）'), h('input', { className: 'rd-input', type: 'password', value: form.passphrase, placeholder: form.hasPassword ? t('已保存，留空不修改') : '', onChange: (e) => set({ passphrase: e.target.value }) }))
           : null,
+        field(t('跳板机（ProxyJump）'), h('input', {
+          className: 'rd-input mono',
+          type: 'text',
+          value: form.jump,
+          placeholder: 'ops@bastion.example.com:2200',
+          onChange: (event) => set({ jump: event.target.value }),
+        }), t('留空表示直连；多跳用逗号分隔，按顺序连接')),
         h('div', { className: 'rd-toggles' },
           toggleSwitch(t('启动时自动连接'), t('DSH 启动后自动拨通'), form.autoConnect, (value) => set({ autoConnect: value })),
           // Only the add flow can connect something for the first time; editing an
@@ -4608,6 +4685,10 @@ window.__ModuleLoader__.load({
                 ),
                 h('div', { className: 'rd-cmeta' },
                   h('span', { className: 'mono' }, host.username + '@' + host.host + ':' + host.port),
+                  host.jump && String(host.jump).trim().length > 0 ? h('span', null, '·') : null,
+                  host.jump && String(host.jump).trim().length > 0
+                    ? h('span', { className: 'rd-jumpmark', title: String(host.jump) }, jumpLabel(host.jump))
+                    : null,
                   host.sys ? h('span', null, '·') : null,
                   host.sys ? h('span', null, host.sys.os + ' ' + shortKernel(host.sys.kernel)) : null,
                 ),
