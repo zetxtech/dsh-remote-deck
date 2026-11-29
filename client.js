@@ -1566,7 +1566,7 @@ window.__ModuleLoader__.load({
       }
       .rd-cpane.term { display:flex;flex-direction:column;overflow:hidden;padding:0 32px 24px }
       /* The tab strip keeps its own inset; the terminal below it runs edge to edge. */
-      .rd-cpane.term > .rd-tabrow { flex:none;padding:20px 0 0;margin:0;flex-wrap:nowrap }
+      .rd-cpane.term > .rd-tabrow { flex:none;padding:20px 0 16px;margin:0;flex-wrap:nowrap }
       .rd-cpane.term > .rd-tabrow > .rd-tabs { padding:0;margin:0 }
       .rd-cpane.term > .rd-tabs, .rd-cpane.term > .rd-status { flex:none }
       .rd-cpane.term > .rd-terminal { flex:1;min-height:0 }
@@ -2078,8 +2078,10 @@ window.__ModuleLoader__.load({
       const pinnedHosts = quickPins.map((id) => connections.find((row) => row.id === id)).filter(Boolean)
       const hasPins = pinnedHosts.length > 0
       const pinnedSet = new Set(pinnedHosts.map((row) => row.id))
-      const fillers = connections.filter((row) => !pinnedSet.has(row.id)).slice(0, Math.max(0, 3 - pinnedHosts.length))
-      const shownHosts = hasPins ? pinnedHosts.concat(fillers).slice(0, 3) : connections.slice(0, 5)
+      // Every host is listed — the panel scrolls. Capping at three whenever pins
+      // existed hid machines that were connected and healthy.
+      const fillers = connections.filter((row) => !pinnedSet.has(row.id))
+      const shownHosts = pinnedHosts.concat(fillers)
       const first = connected[0] || connections[0]
       const fwdHost = (selectedHost && connections.find((row) => row.id === selectedHost)) || first
       const fwdRows = fwdHost ? ((state && state.forwards) || []).filter((row) => row.connectionId === fwdHost.id) : []

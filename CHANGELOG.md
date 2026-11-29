@@ -11,6 +11,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - v1.1.0: full xterm.js terminal, i18n (zh/en), explicit debug switch, virtualized large folders.
 
+## [1.42.1] - 2026-11-29
+
+### Fixed
+
+- **The shortcut panel lists every machine again.** With three hosts pinned it capped the list at three, so a fourth and fifth
+  connection — connected, healthy, reporting latency — were simply not drawn while the header counted them. Pinned hosts stay
+  first, the rest follow, and the panel scrolls.
+- **The terminal page no longer glues its content to the tab row.** Its tab row carried the top inset but no gap beneath, so the
+  terminal (or the "not connected" note) started flush against the tabs. It now keeps 20px above and 16px below, matching the
+  other tabs.
+
 ## [1.42.0] - 2026-11-29
 
 ### Changed
