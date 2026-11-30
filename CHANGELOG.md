@@ -11,6 +11,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - v1.1.0: full xterm.js terminal, i18n (zh/en), explicit debug switch, virtualized large folders.
 
+## [1.46.0] - 2026-11-30
+
+### Changed
+
+- **The session pill's popover got a hierarchy.** Everything used to sit at one weight, separated only by position. Now: a 13px/500
+  host line with a quiet 11.5px path, a 服务器状态 heading with its interval demoted beside it, metric rows on a
+  `1fr / 96px / 52px` grid so bars and numbers line up, the **value** as the strongest thing in the row (13px/600, tabular,
+  right-aligned) over a 12px name and an 11px third-tier sub-line, and four groups divided by `.5px` rules. The two footer
+  actions are an equal-width secondary pair rather than blue-filled buttons — a dark-theme rule was painting them
+  `rgba(47,125,221,.22)` behind a token-based style.
+
+### Fixed
+
+- **No more horizontal scrollbar in the popover.** A forward row (`127.0.0.1:59505 → 8712` with three actions) was wider than the
+  300px panel. The addresses now go through `OverflowLabel`, the row and its actions wrap, and the popover clips horizontally.
+  Measured in a browser: `hscroll=false`, panel box `298/298`.
+
 ## [1.45.1] - 2026-11-30
 
 ### Fixed

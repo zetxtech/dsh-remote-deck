@@ -1118,36 +1118,42 @@ window.__ModuleLoader__.load({
       .rd-hpill-bad .rd-hpill-alert { animation:rd-hpill-pulse 2.4s ease-in-out infinite }
       @keyframes rd-hpill-pulse { 0%,100% { opacity:1 } 50% { opacity:.45 } }
       @media (prefers-reduced-motion: reduce) { .rd-hpill-bad .rd-hpill-alert { animation:none } }
-      .rd-hmenu { position:fixed;z-index:1200;width:300px;box-sizing:border-box;padding:8px;background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#1f2329);border:1px solid var(--dsw-alias-border-l1,#e8e8ec);border-radius:12px;box-shadow:0 24px 60px rgba(16,24,40,.22),0 2px 6px rgba(16,24,40,.06);font-size:11.5px }
-      .rd-hmenu-head { display:flex;align-items:center;gap:7px;padding:3px 6px 8px;font-size:12px }
-      .rd-hmenu-head .nm { overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500 }
-      .rd-hmenu-head .path { margin-left:auto;flex:none;color:var(--dsw-alias-label-tertiary,#8f959e);font-size:10.5px }
-      .rd-hmenu-sect { padding:6px 6px 4px;color:var(--dsw-alias-label-tertiary,#8f959e);font-size:10.5px }
-      .rd-hmenu-list { display:flex;flex-direction:column;gap:2px;max-height:240px;overflow:auto }
-      .rd-hmenu-row { display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:8px }
+      .rd-hmenu { position:fixed;z-index:1200;width:300px;box-sizing:border-box;overflow-x:hidden;padding:8px;background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#1f2329);border:1px solid var(--dsw-alias-border-l1,#e8e8ec);border-radius:12px;box-shadow:0 24px 60px rgba(16,24,40,.22),0 2px 6px rgba(16,24,40,.06);font-size:11.5px }
+      .rd-hmenu-head { display:flex;align-items:center;gap:7px;padding:4px 6px 10px }
+      .rd-hmenu-head .nm { min-width:0;font-size:13px;font-weight:500 }
+      .rd-hmenu-head .path { margin-left:auto;flex:none;color:var(--dsw-alias-label-tertiary,#8f959e);font-size:11.5px }
+      /* Groups: a hairline plus spacing, so the popup reads in layers. */
+      .rd-hmenu > .rd-mon, .rd-hmenu-sect, .rd-hmenu-footrow { margin-top:10px;padding-top:10px;border-top:.5px solid var(--dsw-alias-border-l2,#e8e8ec) }
+      .rd-hmenu-sect { display:flex;align-items:center;gap:8px;padding:10px 6px 4px;color:var(--dsw-alias-label-primary,#1f2329);font-size:12px;font-weight:500 }
+      .rd-hmenu-sect .rt { margin-left:auto;font-weight:400;font-size:11.5px;color:var(--dsw-alias-label-tertiary,#8f959e) }
+      .rd-hmenu-list { display:flex;flex-direction:column;gap:2px;max-height:240px;overflow-y:auto;overflow-x:hidden }
+      .rd-hmenu-row { display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0;padding:6px;border-radius:var(--dsw-radius-sm,8px) }
       .rd-hmenu-row:hover { background:var(--dsw-alias-bg-layer-2,rgba(15,23,42,.04)) }
-      .rd-hmenu-row .map { font-family:var(--rd-term-font,ui-monospace,Consolas,monospace);font-size:10.5px;color:var(--dsw-alias-label-secondary,#5f6672) }
-      .rd-hmenu-row .arrow { color:var(--dsw-alias-label-tertiary,#8f959e) }
-      .rd-hmenu-row .acts { margin-left:auto;display:flex;gap:4px;flex:none }
+      .rd-hmenu-row .map { flex:0 1 auto;min-width:0;font-family:var(--rd-term-font,ui-monospace,Consolas,monospace);font-size:11px;color:var(--dsw-alias-label-secondary,#5f6672) }
+      .rd-hmenu-row .arrow, .rd-hmenu-row .rd-origin { flex:none;color:var(--dsw-alias-label-tertiary,#8f959e) }
+      /* Buttons wrap to their own line when the address needs the room. */
+      .rd-hmenu-row .acts { margin-left:auto;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end }
       .rd-hmenu-row .acts .rd-btn { height:22px;padding:0 7px;font-size:10.5px }
       .rd-hmenu-empty { padding:6px;color:var(--dsw-alias-label-tertiary,#8f959e);line-height:1.6 }
       .rd-hmenu-empty .sub { display:block;margin-top:3px;font-size:10.5px }
-      .rd-hmenu-footrow { display:flex;gap:6px;margin-top:7px }
-      .rd-hmenu-footrow .rd-hmenu-foot { width:auto;flex:1;margin-top:0 }
-      .rd-hmenu-foot { width:100%;margin-top:7px;height:30px;border:0;border-radius:8px;background:rgba(47,125,221,.1);color:var(--dsw-alias-state-business-primary,#1d6fc4);font:inherit;font-size:11.5px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px }
-      .rd-hmenu-foot:hover { background:rgba(47,125,221,.16) }
+      .rd-hmenu-footrow { display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:0 }
+      .rd-hmenu-footrow .rd-hmenu-foot { width:auto;margin-top:0 }
+      .rd-hmenu-foot { width:100%;margin-top:7px;height:28px;border:0;border-radius:var(--dsw-radius-sm,8px);background:var(--dsw-alias-interactive-bg-hover,rgba(15,23,42,.05));color:var(--dsw-alias-label-primary,#1f2329);font:inherit;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px }
+      .rd-hmenu-foot:hover { background:var(--dsw-alias-interactive-bg-active,rgba(15,23,42,.09)) }
       .rd-mon { padding:6px 6px 0 }
-      .rd-mon-hd { display:flex;align-items:center;gap:6px;padding:0 0 4px;color:var(--dsw-alias-label-tertiary,#8f959e);font-size:10.5px }
+      .rd-mon-hd { display:flex;align-items:center;gap:8px;padding:0 0 6px;color:var(--dsw-alias-label-primary,#1f2329);font-size:12px;font-weight:500 }
+      .rd-mon-hd .r, .rd-mon-hd .rt { margin-left:auto;font-weight:400;font-size:11.5px;color:var(--dsw-alias-label-tertiary,#8f959e) }
+      .rd-mon-foot { padding-top:8px;color:var(--dsw-alias-label-tertiary,#8f959e);font-size:11px }
       .rd-mon-hd .r { margin-left:auto;font-variant-numeric:tabular-nums }
-      .rd-mon-row { display:flex;flex-direction:column;gap:2px;padding:3px 0 }
-      .rd-mon-line { display:flex;align-items:center;gap:7px }
-      .rd-mon-name { flex:none;min-width:26px;color:var(--dsw-alias-label-primary,#1f2329);font-size:11.5px }
+      .rd-mon-row { display:flex;flex-direction:column;gap:4px;padding:9px 0 0 }
+      .rd-mon-line { display:grid;grid-template-columns:minmax(0,1fr) 96px 52px;align-items:center;gap:10px }
+      .rd-mon-name { min-width:0;color:var(--dsw-alias-label-secondary,#5f6672);font-size:12px }
       .rd-mon-bar { flex:1;height:4px;border-radius:999px;background:var(--dsw-alias-border-l1,#e8e8ec);overflow:hidden }
       .rd-mon-bar i { display:block;height:100%;border-radius:999px;background:var(--dsw-alias-state-business-primary,#1d6fc4);transition:width .25s ease }
-      .rd-mon-val { flex:none;min-width:44px;text-align:right;color:var(--dsw-alias-label-secondary,#5f6672);font-family:var(--rd-term-font,ui-monospace,Consolas,monospace);font-size:11px;font-variant-numeric:tabular-nums }
+      .rd-mon-val { text-align:right;color:var(--dsw-alias-label-primary,#1f2329);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums }
       .rd-mon-row[data-alert="true"] .rd-mon-bar i { background:var(--dsw-alias-state-error-primary) }
       .rd-mon-row[data-alert="true"] .rd-mon-val { color:var(--dsw-alias-state-error-primary) }
-      .rd-mon-sub { padding-left:33px;color:var(--dsw-alias-label-tertiary,#8f959e);font-size:10.5px;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+      .rd-mon-sub { color:var(--dsw-alias-label-tertiary,#8f959e);font-size:11px;font-variant-numeric:tabular-nums;min-width:0 }
       .rd-mon-err { padding:5px 0 0;color:var(--dsw-alias-state-error-primary);font-size:10.5px;line-height:1.5;overflow-wrap:anywhere }
       .rd-mon-foot { padding:6px 0 2px;color:var(--dsw-alias-label-tertiary,#8f959e);font-size:10.5px;font-variant-numeric:tabular-nums }
       .rd-mon-set { width:100%;margin-top:6px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary,#5f6672);font:inherit;font-size:11.5px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px }
@@ -1648,7 +1654,6 @@ window.__ModuleLoader__.load({
       [data-rd-theme="dark"] .rd-pill { color:#8cc6ff;border-color:#2b4f74;background:rgba(47,125,221,.18) }
       [data-rd-theme="dark"] .rd-hpill-count { background:rgba(47,125,221,.22);color:#8cc6ff }
       [data-rd-theme="dark"] .rd-hmenu-row:hover { background:rgba(255,255,255,.06) }
-      [data-rd-theme="dark"] .rd-hmenu-foot { background:rgba(47,125,221,.22);color:#8cc6ff }
       [data-rd-theme="dark"] .rd-hpill-alert { color:#ff7b72 }
       [data-rd-theme="dark"] .rd-mon-bar { background:rgba(255,255,255,.12) }
       [data-rd-theme="dark"] .rd-mon-bar i { background:#4f8fd6 }
@@ -8423,9 +8428,9 @@ window.__ModuleLoader__.load({
             forwards.length === 0
               ? h('div', { className: 'rd-hmenu-empty' }, t('还没有端口转发'))
               : h('div', { className: 'rd-hmenu-list' }, forwards.map((row) => h('div', { key: row.id, className: 'rd-hmenu-row' },
-                h('span', { className: 'map' }, '127.0.0.1:' + row.localPort),
+                h(OverflowLabel, { className: 'map', text: '127.0.0.1:' + row.localPort }),
                 h('span', { className: 'arrow' }, '→'),
-                h('span', { className: 'map' }, String(row.remotePort)),
+                h(OverflowLabel, { className: 'map', text: String(row.remotePort) }),
                 row.origin === 'agent'
                   ? h('span', { className: 'rd-origin agent', title: t('由 Agent 创建') }, 'Agent')
                   : h('span', { className: 'rd-origin', title: t('手动创建') }, t('手动')),
