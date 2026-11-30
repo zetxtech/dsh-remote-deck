@@ -1113,6 +1113,11 @@ window.__ModuleLoader__.load({
       .rd-hpill:hover { background:var(--dsw-alias-interactive-bg-hover,rgba(15,23,42,.05));color:var(--dsw-alias-label-primary,#1f2329) }
       .rd-hpill-count { display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 5px;border-radius:999px;background:var(--dsw-alias-state-business-tertiary,rgba(47,125,221,.12));color:var(--dsw-alias-state-business-primary,#1d6fc4);font-size:11px;font-variant-numeric:tabular-nums }
       .rd-hpill-alert { display:inline-flex;align-items:center;flex:none;color:var(--dsw-alias-state-error-primary) }
+      /* A breached threshold should be legible without reading the icon. */
+      .rd-hpill-bad { border-color:var(--dsw-alias-state-error-primary) !important }
+      .rd-hpill-bad .rd-hpill-alert { animation:rd-hpill-pulse 2.4s ease-in-out infinite }
+      @keyframes rd-hpill-pulse { 0%,100% { opacity:1 } 50% { opacity:.45 } }
+      @media (prefers-reduced-motion: reduce) { .rd-hpill-bad .rd-hpill-alert { animation:none } }
       .rd-hmenu { position:fixed;z-index:1200;width:300px;box-sizing:border-box;padding:8px;background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#1f2329);border:1px solid var(--dsw-alias-border-l1,#e8e8ec);border-radius:12px;box-shadow:0 24px 60px rgba(16,24,40,.22),0 2px 6px rgba(16,24,40,.06);font-size:11.5px }
       .rd-hmenu-head { display:flex;align-items:center;gap:7px;padding:3px 6px 8px;font-size:12px }
       .rd-hmenu-head .nm { overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500 }
@@ -4933,8 +4938,12 @@ window.__ModuleLoader__.load({
       const live = config.enabled !== false
       const intervalMs = config.intervalMs
 
+      // Collapsed is exactly when an alert matters: previously nothing was
+      // sampled until the panel was opened, so a machine could sit at 100% CPU
+      // and the pill stayed silent. Poll in the background on a slower cadence.
+      const cadence = active ? intervalMs : Math.max(intervalMs, 30000)
       React.useEffect(() => {
-        if (!active || connectionId === '' || !live) return undefined
+        if (connectionId === '' || !live) return undefined
         let closed = false
         let seq = 0
         const tick = async () => {
@@ -4961,13 +4970,13 @@ window.__ModuleLoader__.load({
           if (!closed && mine === seq) setLoading(false)
         }
         void tick()
-        const timer = setInterval(() => { void tick() }, intervalMs)
+        const timer = setInterval(() => { void tick() }, cadence)
         return () => {
           closed = true
           seq += 1
           clearInterval(timer)
         }
-      }, [active, connectionId, dir, live, intervalMs])
+      }, [active, cadence, connectionId, dir, live])
 
       return { config, sample, failure, loading }
     }
@@ -8366,7 +8375,11 @@ window.__ModuleLoader__.load({
         setBusy('')
       }
       return h('span', { className: 'rd-hpill-wrap', ref: anchor },
-        h('span', { className: 'rd-pill rd-hpill', onClick: toggle, title: remote.path },
+        h('span', {
+          className: 'rd-pill rd-hpill' + (alerts.length > 0 ? ' rd-hpill-bad' : ''),
+          onClick: toggle,
+          title: alerts.length > 0 ? alerts.join(uiSeparator('；')) : remote.path,
+        },
         h(Dot, { state: status }),
         h(Icon, { name: 'server', size: 14 }),
         h('span', null, remote.host + ' · ' + (remote.folder || remote.title)),

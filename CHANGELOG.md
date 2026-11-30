@@ -11,6 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - v1.1.0: full xterm.js terminal, i18n (zh/en), explicit debug switch, virtualized large folders.
 
+## [1.45.0] - 2026-11-30
+
+### Fixed
+
+- **Threshold alerts now reach you while the panel is closed.** Sampling was gated on the popover being open, so the red alert glyph
+  in the session pill — and the alert itself — could only ever appear while you were already looking at the numbers. The pill
+  polls in the background now (the configured interval, floored at 30s while collapsed, immediate on open), marks itself
+  (`rd-hpill-bad`), pulses the alert glyph, and answers a hover with the reason: "CPU 96% 超过 90%". Motion is dropped under
+  `prefers-reduced-motion`; the border and tooltip stay.
+
 ## [1.44.0] - 2026-11-30
 
 ### Added
