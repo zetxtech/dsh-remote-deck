@@ -1030,12 +1030,14 @@ window.__ModuleLoader__.load({
       .rd-ibtn:hover { background:var(--dsw-alias-border-l1, rgba(15,23,42,.06)) }
       .rd-body { overflow:auto;padding:0 14px 4px;display:flex;flex-direction:column;gap:8px }
 
-      .rd-hosts { display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px }
-      .rd-host { border:1px solid var(--dsw-alias-border-l1,#e8e8ec);border-radius:9px;padding:8px 9px;display:flex;flex-direction:column;gap:6px;background:var(--dsw-alias-bg-layer-1,#fff);cursor:pointer;position:relative }
+      .rd-hosts { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px }
+      .rd-host .r1, .rd-host .r2 { min-width:0 }
+      .rd-host .r1 > .rd-ovf, .rd-host .r2 > .rd-ovf { flex:1 }
+      .rd-host { min-width:0;border:1px solid var(--dsw-alias-border-l1,#e8e8ec);border-radius:9px;padding:8px 9px;display:flex;flex-direction:column;gap:6px;background:var(--dsw-alias-bg-layer-1,#fff);cursor:pointer;position:relative }
       .rd-host[data-active="true"] { border-color:#a9c9ec;background:rgba(47,125,221,.06);box-shadow:0 0 0 2px rgba(47,125,221,.09) }
       .rd-host .r1 { display:flex;align-items:center;gap:6px;min-width:0 }
       .rd-host .box { width:20px;height:20px;border-radius:6px;display:grid;place-items:center;color:#fff;flex:none }
-      .rd-host .nm { font-size:11.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis }
+      .rd-host .nm { font-size:11.5px;font-weight:600;white-space:nowrap;min-width:0 }
       .rd-host .st { font-size:9.5px;color:var(--dsw-alias-label-secondary,#8f959e);display:flex;align-items:center;gap:4px }
       .rd-host .lat { font-family:var(--rd-term-font,ui-monospace,Consolas,monospace);color:var(--dsw-alias-state-success-primary) }
       .rd-auto { display:inline-grid;place-items:center;width:15px;height:15px;border-radius:4px;background:rgba(210,153,34,.14);color:#b07d18;flex:none;cursor:pointer }
@@ -1225,9 +1227,16 @@ window.__ModuleLoader__.load({
       .rd-wrowicon { flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:var(--dsw-radius-sm,8px);background:var(--dsw-alias-bg-layer-2,rgba(15,23,42,.05));color:var(--dsw-alias-label-secondary,#5f6672) }
       .rd-wrowtext { flex:1;min-width:0;display:flex;flex-direction:column;gap:2px }
       .rd-jumpmark { color:var(--dsw-alias-label-secondary,#8f959e) }
+      /* ---- overflow label: cap, fade, drift, tooltip ---- */
+      .rd-ovf { display:block;position:relative;overflow:hidden;min-width:0;max-width:100% }
+      .rd-ovf-inner { display:inline-block;white-space:nowrap;will-change:transform }
+      .rd-ovf[data-overflow="true"] { -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 10px,#000 calc(100% - 10px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 10px,#000 calc(100% - 10px),transparent 100%) }
+      .rd-ovf[data-overflow="true"]:hover .rd-ovf-inner { animation:rd-ovf-scroll var(--rd-ovf-duration,2s) ease-in-out infinite alternate }
+      @keyframes rd-ovf-scroll { from { transform:translateX(0) } to { transform:translateX(var(--rd-ovf-shift,0)) } }
+      @media (prefers-reduced-motion: reduce) { .rd-ovf[data-overflow="true"]:hover .rd-ovf-inner { animation:none } }
       .rd-wrowname { display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
       .rd-wrowtag { flex:none;padding:1px 6px;border-radius:var(--dsw-radius-xs,4px);background:var(--dsw-alias-bg-layer-2,rgba(15,23,42,.06));color:var(--dsw-alias-label-tertiary,#8f959e);font-size:10.5px }
-      .rd-wrowpath { font-size:12px;color:var(--dsw-alias-label-secondary,#8f959e);overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+      .rd-wrowpath { font-size:12px;color:var(--dsw-alias-label-secondary,#8f959e);white-space:nowrap;min-width:0 }
       .rd-wrowmeta { flex:none;display:flex;align-items:center;gap:6px;font-size:11.5px;font-variant-numeric:tabular-nums;color:var(--dsw-alias-label-tertiary,#8f959e) }
       .rd-wrowgo { color:var(--dsw-alias-label-primary,#1f2329);font-weight:500 }
       .rd-card { border:.5px solid var(--dsw-alias-border-l2,#e8e8ec);border-radius:var(--dsw-radius-md,12px);padding:12px 14px;background:var(--dsw-alias-bg-layer-1,#fff);position:relative;cursor:pointer }
@@ -1516,7 +1525,7 @@ window.__ModuleLoader__.load({
       .rd-wsrow2 { display:grid;grid-template-columns:32px minmax(0,1fr) 92px 72px;gap:10px;align-items:center;height:48px;box-sizing:border-box;padding:0 8px;border:0;border-radius:var(--dsw-radius-sm,8px);font-size:13px;cursor:pointer }
       .rd-wsrow2:hover { background:var(--dsw-alias-bg-layer-2, rgba(15,23,42,.03)) }
       .rd-wsrow2.sel { background:rgba(29,111,196,.08);box-shadow:inset 2px 0 0 var(--dsw-alias-state-business-primary) }
-      .rd-wsrow2 .nm4 { display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+      .rd-wsrow2 .nm4 { font-size:13px;min-width:0 }
       .rd-wsrow2 .dim2 { color:var(--dsw-alias-label-secondary,#8f959e);font-size:10.5px }
       .rd-wsfoot { display:flex;align-items:center;gap:8px;padding:9px 2px 0;font-size:10px;color:var(--dsw-alias-label-secondary,#8f959e) }
       .rd-wsfoot .rd-pill { margin-left:auto }
@@ -1527,7 +1536,7 @@ window.__ModuleLoader__.load({
       .rd-wsadd { margin-top:14px;width:100% }
       .rd-wsdivider { height:1px;background:var(--dsw-alias-border-l1, rgba(15,23,42,.1));margin:14px 0 10px }
       .rd-exist { display:flex;align-items:center;gap:7px;padding:6px 0;border-bottom:1px dashed var(--dsw-alias-border-l1, rgba(15,23,42,.07));font-size:10.5px }
-      .rd-existpath { font-family:var(--rd-term-font,ui-monospace,Consolas,monospace);color:var(--dsw-alias-label-secondary,#5f6672);overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+      .rd-existpath { font-family:var(--rd-term-font,ui-monospace,Consolas,monospace);color:var(--dsw-alias-label-secondary,#5f6672);min-width:0 }
       .rd-exist .rd-mini { margin-left:auto }
       .rd-mini { height:22px;padding:0 7px;border-radius:6px;border:1px solid var(--dsw-alias-border-l1, rgba(15,23,42,.12));background:transparent;color:var(--dsw-alias-label-secondary,#5f6672);font-size:10px;cursor:pointer;display:inline-flex;align-items:center;gap:4px }
       .rd-mini:hover { background:var(--dsw-alias-border-l1, rgba(15,23,42,.05)) }
@@ -1684,8 +1693,8 @@ window.__ModuleLoader__.load({
       .rd-host2 .ico2[data-state="connecting"] { background:var(--dsw-alias-state-business-primary,#1d6fc4) }
       .rd-host2 .ico2[data-state="error"] { background:var(--dsw-alias-state-error-primary,#b42318) }
       .rd-host2 .ico2[data-state="idle"], .rd-host2 .ico2[data-state="disconnected"], .rd-host2 .ico2[data-state="closed"] { background:var(--dsw-alias-bg-layer-2,rgba(15,23,42,.08));color:var(--dsw-alias-label-secondary,#5f6672) }
-      .rd-host2 .nm2 { font-size:13px;font-weight:500 }
-      .rd-host2 .meta2 { font-size:11.5px;color:var(--dsw-alias-label-secondary,#8f959e);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px }
+      .rd-host2 .nm2 { font-size:13px;font-weight:500;min-width:0 }
+      .rd-host2 .meta2 { font-size:11.5px;color:var(--dsw-alias-label-secondary,#8f959e);white-space:nowrap;min-width:0 }
       .rd-host2 .lat2 { font-size:11px;font-variant-numeric:tabular-nums;color:var(--dsw-alias-label-tertiary,#8f959e) }
       .rd-host2 .rt2 { flex:none;display:flex;align-items:center;gap:6px;margin-left:auto }
       .rd-cpane { padding:16px 16px 24px }
@@ -2160,7 +2169,7 @@ window.__ModuleLoader__.load({
               }, h(Icon, { name: 'power', size: 12 })),
               h('div', { className: 'r1' },
                 h(HostMark, { color: colorOf(row.color) }),
-                h('span', { className: 'nm' }, row.name),
+                h(OverflowLabel, { className: 'nm', text: row.name }),
                 h(Dot, { state: row.status }),
                 row.autoConnect
                   ? h('span', {
@@ -2770,7 +2779,7 @@ window.__ModuleLoader__.load({
           ? h('div', { className: 'rd-formhint' }, t('还没有工作区。'))
           : existing.map((row) => h('div', { key: row.stub, className: 'rd-exist' },
             h(Dot, { state: row.connected ? 'connected' : 'disconnected' }),
-            h('span', { className: 'rd-existpath' }, row.path),
+            h(OverflowLabel, { className: 'rd-existpath', text: row.path }),
             pendingDelete === row.stub
               ? h('span', { className: 'rd-confirm' },
                 h('button', { className: 'rd-mini danger', disabled: busy !== '', onClick: () => removeWorkspace(row.stub) }, t('确认移除')),
@@ -2905,9 +2914,7 @@ window.__ModuleLoader__.load({
                     onDoubleClick: () => enter(dir),
                   },
                     h('span', { className: 'rd-wsicon' }, h(Icon, { name: 'folder', size: 16 })),
-                    h('div', { className: 'nm4' },
-                      h('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, dir.name),
-                    ),
+                    h(OverflowLabel, { className: 'nm4', text: dir.name }),
                     h('span', { className: 'dim2' }, dir.mtime ? ago(dir.mtime) : ''),
                     h('span', { className: 'dim2' }, t('目录')),
                   )),
@@ -4630,8 +4637,8 @@ window.__ModuleLoader__.load({
         },
           h('span', { className: 'ico2', 'data-state': row.status, style: { background: stateColorOf(row.status) } }, h(Icon, { name: 'server', size: 14 })),
           h('div', { style: { minWidth: 0 } },
-            h('div', { className: 'nm2' }, row.name),
-            h('div', { className: 'meta2' }, row.username + '@' + row.host),
+            h(OverflowLabel, { className: 'nm2', text: row.name }),
+            h(OverflowLabel, { className: 'meta2', text: row.username + '@' + row.host }),
           ),
           h('div', { className: 'rt2' },
             row.status === 'connected' && row.latencyMs ? h('span', { className: 'lat2' }, row.latencyMs + 'ms') : null,
@@ -4812,7 +4819,7 @@ window.__ModuleLoader__.load({
                     h('div', { className: 'rd-wrowtext' },
                       h('div', { className: 'rd-wrowname' }, row.folder || row.title,
                         item === undefined ? h('span', { className: 'rd-wrowtag' }, t('未注册')) : null),
-                      h('div', { className: 'rd-wrowpath', title: row.path }, row.path),
+                      h(OverflowLabel, { className: 'rd-wrowpath', text: row.path }),
                     ),
                     h('div', { className: 'rd-wrowmeta' },
                       h('span', null, t("{n} 个会话", { n: (count) })),
@@ -6657,6 +6664,55 @@ window.__ModuleLoader__.load({
     }
 
     /** The guide card glyph: DSH draws its cube placeholder without one. */
+    /**
+     * A label that never clips silently: it caps at its container, fades both
+     * edges while it can scroll, drifts the text on hover, and only then offers
+     * a tooltip. Parents must allow shrinking (`min-width:0`).
+     */
+    function OverflowLabel(props) {
+      const text = String(props !== null && props !== undefined && props.text !== undefined && props.text !== null ? props.text : '')
+      const extra = props !== null && props !== undefined && typeof props.className === 'string' ? props.className : ''
+      const boxRef = React.useRef(null)
+      const innerRef = React.useRef(null)
+      const [distance, setDistance] = React.useState(0)
+      const measure = React.useCallback(() => {
+        const box = boxRef.current
+        const inner = innerRef.current
+        if (box === null || box === undefined || inner === null || inner === undefined) return
+        const gap = Number(inner.scrollWidth || 0) - Number(box.clientWidth || 0)
+        setDistance(gap > 1 ? Math.round(gap) : 0)
+      }, [])
+      React.useEffect(() => {
+        measure()
+        if (typeof ResizeObserver === 'function' && boxRef.current !== null && boxRef.current !== undefined) {
+          const observer = new ResizeObserver(() => measure())
+          try {
+            observer.observe(boxRef.current)
+            if (innerRef.current !== null && innerRef.current !== undefined) observer.observe(innerRef.current)
+          } catch {
+            /* the sandbox may not expose a real observer */
+          }
+          return () => observer.disconnect()
+        }
+        if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+          window.addEventListener('resize', measure)
+          return () => window.removeEventListener('resize', measure)
+        }
+        return undefined
+      }, [measure, text])
+      const overflow = distance > 0
+      // ~40px/s, never faster than a 2s sweep.
+      const seconds = Math.max(2, Math.round((distance / 40) * 10) / 10)
+      return h('span', {
+        className: 'rd-ovf' + (extra.length > 0 ? ' ' + extra : ''),
+        ref: boxRef,
+        'data-overflow': overflow ? 'true' : 'false',
+        title: overflow ? text : undefined,
+        style: overflow ? { '--rd-ovf-shift': '-' + String(distance) + 'px', '--rd-ovf-duration': String(seconds) + 's' } : null,
+      }, h('span', { className: 'rd-ovf-inner', ref: innerRef },
+        props !== null && props !== undefined && props.children !== undefined ? props.children : text))
+    }
+
     function RemoteFilesGuideGlyph() {
       return h(Icon, { name: 'folder', size: 16 })
     }
@@ -8318,7 +8374,7 @@ window.__ModuleLoader__.load({
           : h('div', { className: 'rd-hmenu', style: { left: menu.left, top: menu.top } },
             h('div', { className: 'rd-hmenu-head' },
               h(Dot, { state: status }),
-              h('span', { className: 'nm' }, remote.host + ' · ' + (remote.folder || remote.title)),
+              h(OverflowLabel, { className: 'nm', text: remote.host + ' · ' + (remote.folder || remote.title) }),
               host ? h('span', { className: 'path' }, host.username) : null,
             ),
             h(MonitorStatus, {

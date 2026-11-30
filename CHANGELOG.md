@@ -11,6 +11,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - v1.1.0: full xterm.js terminal, i18n (zh/en), explicit debug switch, virtualized large folders.
 
+## [1.43.0] - 2026-11-30
+
+### Added
+
+- **Overflowing labels scroll instead of being cut.** An `OverflowLabel` measures itself (`ResizeObserver`, with a window-resize
+  fallback), and only when the text is wider than its box does it: fade both edges with a mask, drift the text horizontally on
+  hover (about 40px/s, alternating), and carry a `title` with the full value. Below the threshold it renders as plain text —
+  no mask, no tooltip, no motion. `prefers-reduced-motion` disables the drift while keeping the fades and the tooltip.
+- Applied to the values that come from your machines: the shortcut panel's host names, the console rail's names and addresses,
+  workspace paths in the console and in the picker, and the files page's host label.
+
+### Fixed
+
+- **The shortcut panel's cards no longer push past its right edge.** The grid used `1fr` columns, which refuse to shrink below
+  their content, so a long host name widened the card and clipped the third column. Columns are `minmax(0, 1fr)` and every
+  level between the grid and the label can shrink.
+
 ## [1.42.1] - 2026-11-29
 
 ### Fixed
