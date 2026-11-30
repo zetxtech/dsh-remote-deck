@@ -1230,10 +1230,23 @@ window.__ModuleLoader__.load({
       /* ---- overflow label: cap, fade, drift, tooltip ---- */
       .rd-ovf { display:block;position:relative;overflow:hidden;min-width:0;max-width:100% }
       .rd-ovf-inner { display:inline-block;white-space:nowrap;will-change:transform }
-      .rd-ovf[data-overflow="true"] { -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 10px,#000 calc(100% - 10px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 10px,#000 calc(100% - 10px),transparent 100%) }
+      /* The fades follow the scroll position: at the start nothing is hidden on
+         the left, so only the right edge fades; by the end it is the other way
+         round. Animating two registered lengths keeps the mask in step with the
+         drift, which a static mask cannot do. */
+      @property --rd-ovf-l { syntax:'<length>'; inherits:false; initial-value:0px }
+      @property --rd-ovf-r { syntax:'<length>'; inherits:false; initial-value:10px }
+      .rd-ovf[data-overflow="true"] { --rd-ovf-l:0px;--rd-ovf-r:10px;
+        -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 var(--rd-ovf-l),#000 calc(100% - var(--rd-ovf-r)),transparent 100%);
+        mask-image:linear-gradient(90deg,transparent 0,#000 var(--rd-ovf-l),#000 calc(100% - var(--rd-ovf-r)),transparent 100%) }
+      .rd-ovf[data-overflow="true"]:hover { animation:rd-ovf-fade var(--rd-ovf-duration,2s) ease-in-out infinite alternate }
       .rd-ovf[data-overflow="true"]:hover .rd-ovf-inner { animation:rd-ovf-scroll var(--rd-ovf-duration,2s) ease-in-out infinite alternate }
       @keyframes rd-ovf-scroll { from { transform:translateX(0) } to { transform:translateX(var(--rd-ovf-shift,0)) } }
-      @media (prefers-reduced-motion: reduce) { .rd-ovf[data-overflow="true"]:hover .rd-ovf-inner { animation:none } }
+      @keyframes rd-ovf-fade { from { --rd-ovf-l:0px;--rd-ovf-r:10px } to { --rd-ovf-l:10px;--rd-ovf-r:0px } }
+      @media (prefers-reduced-motion: reduce) {
+        .rd-ovf[data-overflow="true"]:hover .rd-ovf-inner { animation:none }
+        .rd-ovf[data-overflow="true"]:hover { animation:none }
+      }
       .rd-wrowname { display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
       .rd-wrowtag { flex:none;padding:1px 6px;border-radius:var(--dsw-radius-xs,4px);background:var(--dsw-alias-bg-layer-2,rgba(15,23,42,.06));color:var(--dsw-alias-label-tertiary,#8f959e);font-size:10.5px }
       .rd-wrowpath { font-size:12px;color:var(--dsw-alias-label-secondary,#8f959e);white-space:nowrap;min-width:0 }
@@ -2171,13 +2184,8 @@ window.__ModuleLoader__.load({
                 h(HostMark, { color: colorOf(row.color) }),
                 h(OverflowLabel, { className: 'nm', text: row.name }),
                 h(Dot, { state: row.status }),
-                row.autoConnect
-                  ? h('span', {
-                    className: 'rd-auto',
-                    title: t('启动 DSH 时自动连接（点击关闭）'),
-                    onClick: (event) => { event.stopPropagation(); void setAutoConnect(row.id, false) },
-                  }, h(Icon, { name: 'bolt', size: 10 }))
-                  : null,
+                // No auto-connect badge here: it added a glyph to every card for a
+                // state the ⋯ menu already reports and toggles.
               ),
               h('div', { className: 'st' },
                 row.status === 'connected' ? t('已连接') : row.status === 'connecting' ? t('连接中…') : row.status === 'error' ? t('连接失败') : t('未连接'),

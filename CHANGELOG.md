@@ -11,6 +11,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - v1.1.0: full xterm.js terminal, i18n (zh/en), explicit debug switch, virtualized large folders.
 
+## [1.43.1] - 2026-11-30
+
+### Fixed
+
+- **The fades now follow the scroll position instead of being painted on always.** A label at rest has nothing hidden on its left,
+  so fading that edge dimmed the first character for no reason. Two registered custom properties (`--rd-ovf-l`, `--rd-ovf-r`)
+  are animated in step with the drift: the left fade grows as the text moves and the right fade shrinks, and the reverse on the
+  way back. Under `prefers-reduced-motion` both animations stop, keeping the fades only where content is actually hidden.
+- Removed the auto-connect bolt badge from the shortcut panel's cards. It put a glyph on every card for a state the ⋯ menu
+  already reports and toggles.
+
 ## [1.43.0] - 2026-11-30
 
 ### Added
