@@ -4,70 +4,64 @@
 
 ## 0. 当前状态
 
-- 版本：`1.0.0`
-- 仓库：本地 git 已完成（`<repo>`），等待远端地址
-- 包名：`dsh-remote-deck`（npm 上未占用，发布前再确认一次）
+- 版本：`1.46.1`
+- 仓库：`https://github.com/zetxtech/dsh-remote-deck`（`origin`，CI 与 tag 都在这里）
+- npm：`dsh-remote-deck` 已发布（首个公开版本 `1.46.0`），**之后的版本由 GitHub Actions 通过可信发布（OIDC）自动发出**，不需要本地 token
 - 测试 profile：`deckcheck`（不影响桌面）
-- 桌面 profile：仍使用旧插件 `dsh-remote-ssh`，**尚未切换**
 
-## 1. 发布前检查
+## 1. 发布一个版本
 
-一键执行（拒绝脏工作区，不推送、不发布）：
+唯一需要的动作是**推一个 tag**：
 
-```powershell
-.\scripts\release.ps1        # 校验 + 测试 + 打包
-.\scripts\release.ps1 -Tag   # 再打当前版本的 tag
+```sh
+npm run check && npm test        # 本地先过一遍
+# 更新 package.json 的 version 与 CHANGELOG.md 的对应段落
+git add -A && git commit -m "release: 1.46.1"
+git tag -a v1.46.1 -m "Remote Deck 1.46.1"
+git push origin main && git push origin v1.46.1
 ```
 
-推送 tag 后，`.github/workflows/release.yml` 会自动运行 check/test 并创建 GitHub Release，
-附上 `dsh-remote-deck-*.tgz`。
+`.github/workflows/release.yml` 随后会：校验 → 测试 → 打包 → 建 GitHub Release（附
+`dsh-remote-deck-*.tgz`）→ **用可信发布发到 npm 并附 provenance**。
 
-```powershell
-npm run check          # 语法 + manifest
-npm test               # ssh-config / 端口解析单测
-npm run pack:dry       # 发布文件清单（不应包含 docs/、test/、scripts/）
-git status --short     # 必须是干净工作区
+> 推 tag 时用哪把 SSH key：本机 `~/.ssh/config` 把 `github.com` 指向 `ssh.github.com:443`
+> 走本地代理；若 `git push` 报 `Permission denied (publickey)`，说明当前 agent 里放的是
+> 别的 key —— 换一把 GitHub 认的即可（`ssh-add -l` 找注释为账号名的那个）。
+
+## 2. 可信发布（Trusted Publishing）
+
+npm 后台 → 包的 **Trusted Publisher** 表单，必须与本仓库、本工作流完全一致（**创建后不可修改**）：
+
+| 字段 | 值 |
+| --- | --- |
+| Publisher | GitHub Actions |
+| Organization or user | `zetxtech` |
+| Repository | `dsh-remote-deck` |
+| Workflow filename | `release.yml` |
+| Environment name | 留空 |
+| Allowed actions | 勾 **Allow npm publish** |
+
+工作流里对应的是 `permissions: id-token: write` 与 `npm publish --access public --provenance`；
+**不存任何 NPM_TOKEN**。`npm stage publish` 始终允许，但我们不走暂存流程。
+
+## 3. 需要手动发布时（应急）
+
+工作流坏掉、或要发一个未被 CI 覆盖的版本时才用：
+
+```sh
+npm whoami                                   # 确认登录；401 说明 token 过期
+npm pack                                     # 生成 dsh-remote-deck-<version>.tgz
+npm publish ./dsh-remote-deck-<version>.tgz --access public
 ```
 
-同时确认：
+两个踩过的坑：
 
-- `CHANGELOG.md` 有对应版本条目；
-- `docs/design/v2/` 有脱敏设计稿与渲染截图；
-- `README.md` 的截图路径有效。
+- **`npm login` 报 `EPERM ... C:\Users\Jack\.npmrc`**：不是 npm 的问题，是当前 shell 处于沙箱
+  （该路径的 ACL 只给沙箱组读权限）。把配置指到 TEMP 即可：
+  `$env:NPM_CONFIG_USERCONFIG="$env:TEMP\npmrc-publish"`（缓存同理 `NPM_CONFIG_CACHE`）。
+- **`npm@latest` 装不上**：npm 12 要求 Node ≥ 22.22；Node 22.14 用 `npx --yes npm@11`。
 
-## 2. GitHub
-
-```powershell
-cd <repo>
-git remote add origin https://github.com/dsh-plugins-cn/dsh-remote-deck.git
-git push -u origin main
-git tag -a v1.0.0 -m "Remote Deck v1.0.0"
-git push origin v1.0.0
-```
-
-然后在 GitHub 建 Release（选 tag），把 `CHANGELOG.md` 对应段落粘进去；附件可选
-`dist/dsh-remote-deck-1.0.0.zip`（`build.ps1` 生成，含 ssh2 依赖，可离线安装）。
-
-推送完成后补 `package.json` 的发布元数据并提交：
-
-```json
-"repository": { "type": "git", "url": "https://github.com/dsh-plugins-cn/dsh-remote-deck.git" },
-"homepage": "https://github.com/dsh-plugins-cn/dsh-remote-deck#readme",
-"bugs": { "url": "https://github.com/dsh-plugins-cn/dsh-remote-deck/issues" }
-```
-
-## 3. npm
-
-```powershell
-npm whoami                     # 确认登录
-npm view dsh-remote-deck        # 应为 404（未被占用）
-npm publish --access public
-```
-
-发布后验证：`npm view dsh-remote-deck version` 与 `npm pack dsh-remote-deck@1.0.0 --dry-run`。
-
-> 若名字被别人占用，改用 `@<scope>/dsh-remote-deck`，同时更新 `cordis.patch.yml` 的 `name`、
-> `client.js` 的模块 id 与 README。
+手动发布的版本没有 provenance；CI 发的有。
 
 ## 4. DSH 插件市场
 
@@ -75,7 +69,7 @@ npm publish --access public
 在此之前，用户可以直接用仓库地址安装：
 
 ```sh
-dsh plugin add git+https://github.com/dsh-plugins-cn/dsh-remote-deck.git
+dsh plugin add git+https://github.com/zetxtech/dsh-remote-deck.git
 ```
 
 ## 5. 桌面 profile 切换（需用户确认后执行）

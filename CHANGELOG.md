@@ -11,6 +11,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - v1.1.0: full xterm.js terminal, i18n (zh/en), explicit debug switch, virtualized large folders.
 
+## [1.46.1] - 2026-11-30
+
+### Changed
+
+- **The project points at its own repository.** `package.json` (repository / homepage / bugs), both READMEs and the publishing
+  guide carried `dsh-plugins-cn/dsh-remote-deck`, which is where the code came from, while every tag, workflow run and release
+  lives in `zetxtech/dsh-remote-deck`. The metadata now names the repository that actually ships. The CHANGELOG's historical
+  references to the upstream line are left as they were — they record where the code came from.
+- `PUBLISH.md` describes the current release path: push a tag, and the workflow publishes through trusted publishing (OIDC) with
+  provenance and no stored token. The manual npm route is kept as a fallback, along with the two traps met on this machine
+  (a sandboxed shell cannot write the user `.npmrc`; npm 12 needs Node >= 22.22).
+
 ## [1.46.0] - 2026-11-30
 
 ### Changed

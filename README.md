@@ -91,19 +91,19 @@ dsh plugin add dsh-remote-deck
 From GitHub:
 
 ```sh
-dsh plugin add git+https://github.com/dsh-plugins-cn/dsh-remote-deck.git
+dsh plugin add git+https://github.com/zetxtech/dsh-remote-deck.git
 ```
 
 In mainland China, use the GitHub proxy:
 
 ```sh
-dsh plugin add "git+https://ghproxy.laiyouxi.com/https://github.com/dsh-plugins-cn/dsh-remote-deck.git"
+dsh plugin add "git+https://ghproxy.laiyouxi.com/https://github.com/zetxtech/dsh-remote-deck.git"
 ```
 
 From a checkout:
 
 ```sh
-git clone https://github.com/dsh-plugins-cn/dsh-remote-deck.git
+git clone https://github.com/zetxtech/dsh-remote-deck.git
 cd dsh-remote-deck
 powershell -ExecutionPolicy Bypass -File .\install.ps1 -Profile desktop
 ```

@@ -82,19 +82,19 @@ dsh plugin add dsh-remote-deck
 直接从 GitHub 安装：
 
 ```sh
-dsh plugin add git+https://github.com/dsh-plugins-cn/dsh-remote-deck.git
+dsh plugin add git+https://github.com/zetxtech/dsh-remote-deck.git
 ```
 
 国内网络可走 GitHub 代理：
 
 ```sh
-dsh plugin add "git+https://ghproxy.laiyouxi.com/https://github.com/dsh-plugins-cn/dsh-remote-deck.git"
+dsh plugin add "git+https://ghproxy.laiyouxi.com/https://github.com/zetxtech/dsh-remote-deck.git"
 ```
 
 从源码安装：
 
 ```sh
-git clone https://github.com/dsh-plugins-cn/dsh-remote-deck.git
+git clone https://github.com/zetxtech/dsh-remote-deck.git
 cd dsh-remote-deck
 powershell -ExecutionPolicy Bypass -File .\install.ps1 -Profile desktop
 ```

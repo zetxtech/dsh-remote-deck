@@ -1,6 +1,6 @@
 {
   "name": "dsh-remote-deck",
-  "version": "1.46.0",
+  "version": "1.46.1",
   "private": false,
   "type": "module",
   "description": "Remote Deck: SSH workspaces for DeepSeek Harness. Connect any number of machines, browse remote folders, and run DSH sessions with the remote filesystem, shell, search, terminal and port forwarding.",
@@ -56,10 +56,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/dsh-plugins-cn/dsh-remote-deck.git"
+    "url": "https://github.com/zetxtech/dsh-remote-deck.git"
   },
-  "homepage": "https://github.com/dsh-plugins-cn/dsh-remote-deck#readme",
+  "homepage": "https://github.com/zetxtech/dsh-remote-deck#readme",
   "bugs": {
-    "url": "https://github.com/dsh-plugins-cn/dsh-remote-deck/issues"
+    "url": "https://github.com/zetxtech/dsh-remote-deck/issues"
   }
 }
