@@ -38,10 +38,13 @@ jobs:
           draft: false
 
       # npm 11.5.1+ is what speaks trusted publishing; the npm bundled with Node
-      # 22 predates it. No token is passed — the OIDC exchange does the auth.
+      # 22 predates it. Pin the major on purpose: npm 12 requires Node >= 22.22,
+      # so `npm@latest` breaks the run when the runner's 22.x is older. No token
+      # is passed — the OIDC exchange does the auth.
       - name: Publish to npm (trusted publishing)
         run: |
-          npm install -g npm@latest
+          npm install -g npm@11
+          npm --version
           npm publish --access public --provenance
         env:
           NPM_CONFIG_REGISTRY: https://registry.npmjs.org
