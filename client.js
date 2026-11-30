@@ -4937,13 +4937,19 @@ window.__ModuleLoader__.load({
 
       const live = config.enabled !== false
       const intervalMs = config.intervalMs
+      // Background sampling waits for the real settings document: the fallback
+      // says "enabled", so polling before it lands would fetch metrics for a
+      // profile that has monitoring switched off. An open panel still samples on
+      // demand, which is what the reader is asking for by opening it.
+      const configured = snapshot !== null
 
       // Collapsed is exactly when an alert matters: previously nothing was
       // sampled until the panel was opened, so a machine could sit at 100% CPU
       // and the pill stayed silent. Poll in the background on a slower cadence.
+      const background = configured || active
       const cadence = active ? intervalMs : Math.max(intervalMs, 30000)
       React.useEffect(() => {
-        if (connectionId === '' || !live) return undefined
+        if (connectionId === '' || !live || !background) return undefined
         let closed = false
         let seq = 0
         const tick = async () => {
@@ -4976,7 +4982,7 @@ window.__ModuleLoader__.load({
           seq += 1
           clearInterval(timer)
         }
-      }, [active, cadence, connectionId, dir, live])
+      }, [active, background, cadence, connectionId, dir, live])
 
       return { config, sample, failure, loading }
     }

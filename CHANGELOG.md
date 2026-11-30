@@ -11,6 +11,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - v1.1.0: full xterm.js terminal, i18n (zh/en), explicit debug switch, virtualized large folders.
 
+## [1.45.1] - 2026-11-30
+
+### Fixed
+
+- **Background sampling waits for the real settings document.** With sampling no longer gated on the open panel, the first render would
+  have polled using the fallback config — which says "enabled" — and fetched metrics for a profile that has monitoring turned off.
+  The background tick now requires the loaded document; an open panel still samples on demand.
+
+### Notes
+
+- Two harness groups encoded the old contract ("closing the panel stops polling"). They now assert the behaviour we want: sampling
+  continues at a slowed cadence while collapsed, opening refreshes immediately, and a profile with monitoring disabled makes no
+  request at all.
+
 ## [1.45.0] - 2026-11-30
 
 ### Fixed
