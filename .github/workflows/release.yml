@@ -6,8 +6,12 @@ on:
       - 'v*'
   workflow_dispatch:
 
+# `id-token: write` is what lets npm verify this run through OpenID Connect
+# (trusted publishing): no NPM_TOKEN is stored, and the published artifact gets
+# a provenance statement pointing back at this commit.
 permissions:
   contents: write
+  id-token: write
 
 jobs:
   publish:
@@ -16,14 +20,28 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - run: npm install --no-audit --no-fund
       - run: npm run check
       - run: npm test
       - run: rm -f ./*.tgz
       - run: npm pack
+
+      # The GitHub release is built before the npm step, so a registry problem
+      # cannot cost you the downloadable tarball.
       - name: Create GitHub release
         uses: softprops/action-gh-release@v2
         with:
           files: dsh-remote-deck-*.tgz
           generate_release_notes: true
           draft: false
+
+      # npm 11.5.1+ is what speaks trusted publishing; the npm bundled with Node
+      # 22 predates it. No token is passed — the OIDC exchange does the auth.
+      - name: Publish to npm (trusted publishing)
+        run: |
+          npm install -g npm@latest
+          npm publish --access public --provenance
+        env:
+          NPM_CONFIG_REGISTRY: https://registry.npmjs.org
