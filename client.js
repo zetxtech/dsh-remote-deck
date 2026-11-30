@@ -202,6 +202,7 @@ window.__ModuleLoader__.load({
       "已传 {sent} / {total}": "{sent} of {total} uploaded",
       "已保存": "Saved",
       "已保存到 {path}": "Saved to {path}",
+      "插件版本 {version}": "Plugin {version}",
       "已保存，留空不修改": "Saved; leave blank to keep",
       "全选": "Select all",
       "跳板机（ProxyJump）": "Jump host (ProxyJump)",
@@ -952,6 +953,14 @@ window.__ModuleLoader__.load({
     }
 
     const colorOf = (name) => COLORS[name] || COLORS.blue
+
+    /** What the machine calls itself: its distribution when it has one, else uname. */
+    function systemLabel(sys) {
+      if (!sys) return ''
+      const name = String(sys.distro || sys.os || '').trim()
+      const kernel = shortKernel(sys.kernel)
+      return (kernel ? (name ? name + ' ' + kernel : kernel) : name).trim()
+    }
 
     function shortKernel(kernel) {
       if (typeof kernel !== 'string') return ''
@@ -2226,8 +2235,8 @@ window.__ModuleLoader__.load({
         h('div', { className: 'rd-foot' },
           h(Dot, { state: first ? first.status : 'disconnected' }),
           h('span', null, first ? first.name : t('未配置')),
-          first && first.sys ? h('span', { className: 'mono' }, '· ' + first.sys.os + ' ' + shortKernel(first.sys.kernel)) : null,
-          h('span', { style: { marginLeft: 'auto' } }, state ? 'host ' + state.build : ''),
+          first && first.sys ? h('span', { className: 'mono' }, '· ' + systemLabel(first.sys)) : null,
+          h('span', { style: { marginLeft: 'auto' } }, state && state.build ? t('插件版本 {version}', { version: (state.build) }) : ''),
         ),
       )
     }
@@ -2537,7 +2546,7 @@ window.__ModuleLoader__.load({
           ? h('div', { className: 'rd-testok' },
             h(Icon, { name: 'check', size: 13 }),
             h('b', null, t('连接成功')),
-            h('span', { className: 'mono' }, (tested.sys ? tested.sys.os + ' ' + shortKernel(tested.sys.kernel) + ' · ' : '') + (tested.latencyMs ? tested.latencyMs + 'ms' : '') + (tested.sys && tested.sys.shell ? ' · ' + tested.sys.shell : '')),
+            h('span', { className: 'mono' }, (tested.sys ? systemLabel(tested.sys) + ' · ' : '') + (tested.latencyMs ? tested.latencyMs + 'ms' : '') + (tested.sys && tested.sys.shell ? ' · ' + tested.sys.shell : '')),
             h('span', { className: 'rd-link', style: { marginLeft: 'auto' }, onClick: test }, t('再测一次')))
           : null,
         error ? h('div', { className: 'rd-err' }, friendlyText(error)) : null,
@@ -4753,7 +4762,7 @@ window.__ModuleLoader__.load({
                     ? h('span', { className: 'rd-jumpmark', title: String(host.jump) }, jumpLabel(host.jump))
                     : null,
                   host.sys ? h('span', null, '·') : null,
-                  host.sys ? h('span', null, host.sys.os + ' ' + shortKernel(host.sys.kernel)) : null,
+                  host.sys ? h('span', null, systemLabel(host.sys)) : null,
                 ),
               ),
               h('div', { className: 'acts' },

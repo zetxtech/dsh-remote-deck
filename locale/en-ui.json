@@ -233,6 +233,7 @@
   "按文件名筛选当前目录": "Filter this folder by file name",
   "控制台": "Console",
   "插件服务令牌已过期": "Plugin service token expired",
+  "插件版本 {version}": "Plugin {version}",
   "插件还没激活": "Plugin not active yet",
   "搜索机器、工作区…": "Search hosts and workspaces…",
   "操作": "Actions",

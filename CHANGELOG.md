@@ -11,6 +11,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - v1.1.0: full xterm.js terminal, i18n (zh/en), explicit debug switch, virtualized large folders.
 
+## [1.44.0] - 2026-11-30
+
+### Added
+
+- **Hosts report their distribution, not just `Linux`.** The probe gained a sixth field: `/etc/os-release`'s `PRETTY_NAME`
+  (with `sw_vers` for macOS), so a machine shows as `Ubuntu 22.04.5 LTS 5.15` instead of `Linux 5.15`. The console's host line,
+  the connection test result and the shortcut panel's footer all use it, falling back to `uname` when a system has no name to
+  give. The script is exercised against this host in the test suite — it answers `Linux` / `5.15.0-198-generic` / … /
+  `Ubuntu 22.04.5 LTS`.
+
+### Changed
+
+- The shortcut panel's build stamp reads 插件版本 1.44.0 rather than `host 1.44.0`.
+
 ## [1.43.1] - 2026-11-30
 
 ### Fixed
