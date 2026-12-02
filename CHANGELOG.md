@@ -1180,6 +1180,394 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and a footer button that opens the remote console for that machine. Escape or a click outside closes it,
   and it follows the pill when the header reflows.
 
+## [upstream 1.6.9] - 2026-11-19
+
+### Fixed
+
+- Hide the download capsule while the app is unfocused. Native Save-As can stream
+  into Chromium's temporary download before the user confirms the dialog; that
+  temporary stream no longer appears as a misleading 100% progress row. The capsule
+  returns on focus after the dialog closes.
+- Right-align the capsule to the composer card instead of the viewport edge, so it
+  sits above the input rather than outside it.
+
+## [upstream 1.6.8] - 2026-11-19
+
+### Fixed
+
+- Native Save-As success, failure and `requested` results now always end in a visible
+  three-second chip; previously a native result that did not report transfer progress
+  could finish while the job was still hidden.
+- The capsule chooses the largest visible composer textbox instead of the first
+  `[role="textbox"]` in the document, so hidden inputs in other panels cannot push it
+  off-screen.
+
+## [upstream 1.6.7] - 2026-11-19
+
+### Changed
+
+- Download status is now a lightweight two-row capsule instead of a large card:
+  filename, percentage/speed, a 3px progress line and a small cancel control.
+  Terminal states become one line and disappear after **3 seconds** for success,
+  failure and cancellation alike.
+- The capsule appears only after the transfer actually starts. While the
+  destination picker is open (or when it is cancelled) no plugin status is added;
+  native Save-As appears once Host reports the stream.
+- The capsule sits above the composer instead of covering the input area.
+
+## [upstream 1.6.6] - 2026-11-19
+
+### Changed
+
+- Terminal download rows now auto-dismiss: errors after 10s, cancellation after 4s,
+  success/requested after 6s. The progress panel is for active transfers; completed
+  and failed results remain available in Settings → 下载 history instead of sitting
+  over the composer indefinitely.
+
+## [upstream 1.6.5] - 2026-11-19
+
+### Added
+
+- Unified download-to-local flow for remote and local sources. The conversation file
+  cards, preview download and console file list now share one transfer panel with
+  bytes, speed, ETA, cancel and a persistent terminal state.
+- Optional **固定目录** save mode: choose a directory once with the File System Access
+  API, then downloads go there without a save dialog; default remains **每次询问**.
+  Download history is available under Settings → 下载.
+- Host download-transfer status for native desktop saves, so a native Save-As can also
+  show streamed bytes instead of an opaque wait.
+
+### Fixed
+
+- Local file downloads outside DSH_HOME no longer return `LOCAL_PATH_DENIED`. The local
+  download route resolves real paths and uses the same user permission model as DSH
+  local file access; no separate plugin directory whitelist or second authorization is
+  introduced.
+
+### Verified
+
+- `npm run check`; `node --test` (52/52); local Host route header tests; mocked FSA
+  stream, cancel and fixed-directory tests; native fallback status probe.
+- 1.6.4 → 1.6.5 deckcheck upgrade and real conversation file-card integration.
+
+## [upstream 1.6.4] - 2026-11-16
+
+### Changed
+
+- Removed the separate **远程开发** sidebar navigation entry. The bottom SSH chip is now the
+  single entry: quick panel → console. The console header gains a **返回对话** button so the
+  panel is not a dead end.
+- Unified the user-facing product name to **远程工作台** across the quick panel, console,
+  settings and SSH chip accessibility text.
+- The Chinese plugin detail is now a dedicated `DETAIL.zh.md` instead of the English README
+  fallback; the Chinese `meta.description` now states the entry point and capabilities.
+  `DETAIL.zh.md` is included in the package and checked by `check-manifest`.
+
+### Verified
+
+- `npm run check`; `node --test` (52/52); pack dry.
+- deckcheck 1.6.3 → 1.6.4 upgrade and real-page checks: chip opens quick panel, console
+  opens from the panel, 返回对话 returns to the conversation, no sidebar navigation row;
+  workspace status dots remain; plugin detail Chinese document/locale present.
+
+## [upstream 1.6.3] - 2026-11-16
+
+### Removed
+
+- Removed the quick-panel "workspace dot" legend. Host cards already label each
+  state, and the legend only added visual noise.
+- Removed the 15px remote-session badge from the sidebar Session row leading cell.
+  DSH reserves that 16px cell for its own status dot; the larger badge made remote
+  rows look left-aligned with the workspace folder even though the title text was
+  already at the same x as a local session. Session identity remains in the
+  workspace title, the conversation header pill, the hover card, the quick panel
+  and the console.
+
+### Verified
+
+- `npm run check`; `node --test` (52/52); pack dry.
+- deckcheck 1.6.2 → 1.6.3 upgrade and real-page render; 3 remote workspace dots,
+  local workspace unchanged; no `.rd-badge` in sidebar session rows; fast quick-panel
+  open/close.
+
+## [upstream 1.6.2] - 2026-11-16
+
+### Changed
+
+- The workspace status layer is now best-effort: any CSS/DOM failure is caught and
+  logged in debug mode, and the rest of the plugin UI stays usable. This keeps a DSH
+  DOM/theme change from turning the status layer into a plugin failure.
+- Realpath lookups used to attach `workspaceId` are cached for 30s and the cache is
+  cleared on workspace create/remove. `/state` no longer performs a synchronous
+  realpath per workspace on every 8s refresh.
+- The SSH chip title now includes every host's status (matching its aria-label).
+- The quick panel adds a small "workspace dot" legend (connected / connecting /
+  disconnected / failed), so the new row markers are discoverable without hovering.
+
+### Verified
+
+- `npm run check`; `node --test` (52/52); pack dry.
+- Upgrade path: deckcheck 1.5.10 → 1.6.2 (separate test install), DSH 0.2.2-rc.3;
+  host loads and page renders; workspace dots still map 3 remote + 1 local.
+- Light theme and 150% zoom visual checks in the deckcheck test host.
+
+## [upstream 1.6.1] - 2026-11-16
+
+### Added
+
+- Workspace connection status dots: each remote workspace row now shows a 7px dot at
+  the folder's lower-right corner. Green = connected, amber ring = connecting,
+  gray ring = disconnected, red with a white slash = connection error. The dot is
+  rendered as a CSS pseudo-element keyed by `data-row-key="workspace:<id>"`; the
+  plugin does not insert React/DOM nodes or change the workspace title/folder colour.
+- `GET /state.workspaces[]` now carries `workspaceId`, resolved from the DSH workspace
+  registry with realpath-aware matching. This avoids relying on `$DSH_HOME` spelling
+  when the home is reached through a junction or has moved.
+- Session row badges now carry the host connection state (ring/opacity) and a hover
+  title; the SSH chip has an accessible summary of every host's state.
+- `DSH_REMOTE_DECK_WORKSPACE_STATUS=0` disables the workspace dots without a rebuild.
+- `get /state` remains backward compatible: older clients ignore the new field.
+
+### Changed
+
+- The workspace status stylesheet is generated once and updated only when the mapping
+  changes; it is removed on plugin unload.
+- `/state` refresh now also runs when the page becomes visible or regains focus.
+
+### Known limits
+
+- Workspace status dots are only visible in the grouped/tree sidebar view. Flat,
+  collapsed-rail and search views have no workspace rows; the Session badge and SSH
+  chip still show host state there.
+- The dot depends on DSH's internal `data-row-key` row attribute and is not an official
+  slot. If a future DSH release changes the attribute, the dots disappear without
+  affecting other functionality; the compatibility document must be updated.
+
+### Verified
+
+- `npm run check` and `node --test` (52/52) pass.
+- deckcheck profile + real DSH page: 4 workspace rows, 3 remote dots, the local
+  workspace left untouched; connected/error/connecting/disconnected variants,
+  reduced-motion rule and kill switch exercised. Desktop profile was not touched.
+
+## [upstream 1.5.10] - 2026-11-16
+
+### Changed
+
+- Workspace brief no longer injects a truncated README fragment. Truncated prose
+  can invert its meaning (a cut list read as the whole scope), so briefs now carry
+  only whole sentences plus structured facts.
+- Multi-repo workspaces list **all** subrepos (up to 12) with stack, commands and
+  the role parsed from the README table; a "… N more" line appears only when the
+  cap is hit.
+- Detects Flutter, Java, PHP and Python requirements in addition to Node/Go/Rust/
+  Make; per-repo README reads are gone (they were never used).
+- `entry docs: AGENTS.md` is reported when the workspace root has one.
+- Brief cache version bumped to 3, so old cached briefs regenerate on next refresh.
+- The memory page shows the stored brief JSON behind a "原始数据（存储内容）" toggle,
+  so what is stored can be told apart from what is rendered.
+
+## [upstream 1.5.9] - 2026-11-16
+
+### Fixed
+
+- Long auto-brief values (README and subrepo lines) are no longer permanently cut
+  at two lines: each clamped row gets an 展开/收起 control and the row text is
+  clickable. The full text was already there, it just had no way to expand.
+- The injection preview is taller (300px) so a normal 2KB bundle shows in one go.
+
+## [upstream 1.5.8] - 2026-11-16
+
+### Fixed
+
+- A workspace whose `.dsh-remote.json` marker disappeared no longer vanishes from
+  Remote Deck while DSH still lists it. On load the host rebuilds the marker from
+  the memory cache entry that recorded its remote path (connection id from the
+  parent folder, name/colour from the connection record).
+- Workspace lists (console chips, memory picker, counts) are now ordered by
+  workspace creation time instead of folder name, matching "first added first".
+
+## [upstream 1.5.7] - 2026-11-16
+
+### Fixed
+
+- The floating panel now explains a stale loopback address instead of a bare
+  "服务未连接": the copy names the cause (plugin replaced while DSH was running)
+  and the fix order (reload the page first, fully restart DSH if that fails).
+- Added a "重新加载" action next to "重试" for connection-type failures; the footer
+  appends "· 已断开" so a cached host version is not shown as healthy.
+
+## [upstream 1.5.6] - 2026-11-16
+
+### Fixed
+
+- Success actions no longer show a red "操作失败" toast. `pushToast()` maps its
+  argument as an error, so "已保存"/"记忆简报已刷新" were rendered as failures.
+  Added `pushInfo()` for success toasts and a green accent for level `ok`.
+- Plain (non-git) workspaces no longer produce a nearly empty brief: one `find
+  -maxdepth 2` now reports nested `.git`/`.svn`/`.hg` checkouts, per-child stack
+  and a child `README.md` fallback (e.g. `<remote-workspace>/example-a`, `<remote-workspace>/example-b`).
+
+## [upstream 1.5.5] - 2026-11-13
+
+### Changed
+
+- Memory tab rebuilt as two stacked layers: a machine layer (one per host, shared
+  by every workspace) and a workspace layer (one per workspace, swapped by the
+  picker inside that layer). Machine and workspace facts no longer interleave.
+- Workspace picker moved into the workspace layer header and now shows the note
+  count per workspace, so it is obvious which memory belongs to which workspace.
+- Each layer has its own add action: 添加机器笔记 / 添加工作区笔记.
+- Note dialog no longer asks for a scope. The entry point decides it; the dialog
+  shows a read-only target and uses kind chips instead of a native select.
+- Removed the duplicated brief/note summary tiles; connection state moved into
+  the machine layer header.
+- `GET /memory` accepts `wp` params and returns per-workspace note counts and
+  brief presence.
+
+## [upstream 1.5.4] - 2026-11-13
+
+### Changed
+
+- Brief v2: only slow-changing facts go into memory. Removed disk free/usage,
+  git branch and HEAD from the injected brief; those are live state and go stale.
+- Machine brief now includes tool versions (`node 20.11`, `git 2.43`, …) instead
+  of bare command names.
+- Workspace scan now discovers top-level subrepos and reports a multi-repo
+  layout with per-repo stack and commands (up to 8 repos).
+- Machine OS string no longer duplicates the architecture.
+- Settings descriptions now state that live disk/load/branch state is excluded.
+
+## [upstream 1.5.3] - 2026-11-13
+
+### Changed
+
+- Added a plugin-level "设置" entry in the Remote Deck console top bar.
+- Remote Deck settings is now a real page with a left category list, not a modal.
+  The first categories are "记忆" and "数据与诊断"; future global options can be
+  added as categories.
+- Removed the memory-settings button from the DSH main sidebar footer. The only
+  entry is inside the Remote Deck console.
+- Memory settings now use auto-saved switches and a 1/2/3 KB budget selector
+  instead of an ambiguous single "保存" button.
+- Machine/workspace scan toggles are persisted and honored by the brief refresh.
+- The memory tab still appears only while global memory is enabled.
+
+## [upstream 1.5.2] - 2026-11-13
+
+### Changed
+
+- Global memory settings moved out of the machine page to a dedicated "记忆"
+  entry at the bottom-left of the sidebar. It holds the plugin-wide switch,
+  injection budget and plugin-level notes.
+- The console "记忆" tab now exists only while global memory is enabled. With
+  global memory off, machine pages (overview/terminal/files/ports) show no
+  memory tab at all.
+- Machine pages keep only the per-machine switch, briefs and workspace/machine
+  notes; plugin-level notes are edited in global settings.
+- The global entry is the place for future plugin-wide memory options.
+
+## [upstream 1.5.1] - 2026-11-13
+
+### Changed
+
+- Reworked the memory tab layout: one column at the plugin's normal window size,
+  a clear page header, summary tiles, and a single environment-brief card.
+- Moved the plugin-wide switch and injection budget into a separate "global
+  settings" dialog. A machine page now shows only that machine's switch, brief,
+  and notes, so global controls no longer appear inside a machine.
+- Notes and injection preview moved into full-width cards; the preview is
+  collapsed by default. Onboarding is a real first-run card instead of an empty
+  state squeezed into a narrow column.
+- Plugin-level notes are edited in global settings; machine pages show only
+  workspace and machine notes.
+- The "refresh" action regenerates the brief on first enable automatically.
+
+### Fixed
+
+- Global switch no longer appears alongside per-machine state.
+- Narrow-window overflow and cramped button/field layout in the memory tab.
+
+## [upstream 1.5.0] - 2026-11-13
+
+### Added
+
+- Remote memory (default off): a plugin master switch plus a per-machine switch.
+  Both must be on, and the session must live in a remote workspace, before any
+  memory is injected or any tool is exposed.
+- Console "记忆" tab: machine/workspace briefs, scoped notes (workspace, machine,
+  plugin), note editor, injection preview, deterministic tidy, and the two
+  switches.
+- Read-only environment briefs: machine probe (OS, resources, installed tools)
+  and workspace scan (git, stack, scripts, README excerpt), cached under
+  `<DSH_HOME>/remote-deck/memory/brief` with a TTL and a workspace fingerprint.
+- Remote sessions receive a compact `systemPrompt.context` (default 2 KB, max
+  3 KB); details stay behind the `remote_memory` tool (search/remember/update/
+  archive).
+- Notes are local JSON with atomic writes, deterministic dedupe/merge/limit,
+  and history snapshots for undo. Nothing is written to the remote repository
+  or to a global `AGENTS.md`.
+
+### Security
+
+- The feature is scoped to remote workspaces; local sessions are untouched.
+- Note text is rejected when it looks like a password, token, or private key.
+- The bundled memory files stay under `<DSH_HOME>/remote-deck/memory`.
+
+
+## [upstream 1.4.3] - 2026-11-11
+
+### Fixed
+
+- Download buttons now open the DSH native save-as dialog
+  (`fileActions.save({ url, mode: 'saveAs', name })`), so the user chooses the
+  destination instead of files silently landing in the system Downloads folder.
+  1.4.2 used `mode: 'download'`: it saved successfully, but offered no location
+  choice and no visible result outside the Remote Deck panel, so repeated clicks
+  produced duplicate copies. All three download entry points now show
+  "请选择保存位置", then "已保存到 <path>" / "已取消保存" / failure in a fixed
+  global toast, and stay disabled while the dialog is open. Web still uses its
+  browser download fallback; `save-local` / "本地显示" is unchanged.
+
+## [upstream 1.4.2] - 2026-11-11
+
+### Fixed
+
+- File downloads now use the DSH desktop native save bridge
+  (`window.dshDesktop.fileActions.save({ url, mode: 'download', name })`)
+  instead of anchoring the browser to the plugin loopback URL. The old
+  cross-origin anchor triggered the desktop window's external-navigation policy
+  (`shell.openExternal`), so the system browser opened a download instead of
+  keeping it in DSH. This covers the file panel, preview download, and
+  deliverable download; remote and local (DSH_HOME) URLs both use the same
+  bridge. `save-local` / "本地显示" is unchanged, and the Web build keeps its
+  existing browser download fallback.
+
+## [upstream 1.4.1] - 2026-11-11
+
+### Fixed
+
+- A disconnected remote Session no longer aborts the next turn while the prompt
+  is assembled. The desktop working-directory service stats the session cwd
+  before every request; when SSH is down the routing layer now returns the last
+  known stat (or a degraded directory marker for a known workspace) instead of
+  throwing, so the model can start a turn and the actual tool reports the clear
+  connection error. A cached stat also avoids repeated SSH round-trips.
+- Creating a remote workspace no longer writes `AGENTS.md` into the remote
+  repository by default; it is an explicit opt-in in the workspace dialog.
+
+### Changed
+
+- `/dirs` and `/files` understand `offset`/`limit` and return
+  `total`/`hasMore`; the workspace picker and file panel load 500 entries at a
+  time with a "load more" action instead of rendering an entire large directory.
+  Calls without paging parameters keep the previous first-page response shape.
+- Port scan polling and the main state refresh are serialized: a slow request no
+  longer overlaps the next 8s tick.
+- The client debug globals (`__RD_CTX__`, `__RD_STORE__`, `__RD_OPEN_*`) are
+  only exposed when the host runs with `DSH_REMOTE_DECK_DEBUG=1`; normal sessions
+  no longer leak the client context to page scripts.
+
 ## [1.4.0] - 2026-11-11
 
 ### Added

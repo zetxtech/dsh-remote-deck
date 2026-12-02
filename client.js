@@ -15,6 +15,7 @@ window.__ModuleLoader__.load({
   factory(require) {
     const React = require('react')
     const h = React.createElement
+    const PRODUCT_NAME = '远程工作台'
     const useSyncExternalStore =
       React.useSyncExternalStore ||
       ((subscribe, getSnapshot) => {
@@ -637,6 +638,7 @@ window.__ModuleLoader__.load({
       ready: false,
       open: false,
       consoleTab: 'overview',
+      consoleView: 'console',
       dialog: null,
       errorText: '',
       notice: '',
@@ -794,7 +796,7 @@ window.__ModuleLoader__.load({
         return { level: 'error', title: codeText, hint: message, detail: message }
       }
       if (/failed to fetch|networkerror|load failed/.test(lower)) {
-        return make(t('Remote Deck 服务未连接'), t('请完全退出 DSH 后重新打开；如果刚更新插件，这一步会重新注入服务地址。'))
+        return make(t('Remote Deck 服务地址已失效'), t('插件在运行中被更新过，当前页面的服务地址已过期：先刷新页面（Ctrl+R）；仍不行再完全退出 DSH 后重开。'))
       }
       if (/http 403|forbidden|token/.test(lower)) {
         return make(t('插件服务令牌已过期'), t('刷新页面；仍失败则完全重启 DSH。'))
@@ -857,6 +859,23 @@ window.__ModuleLoader__.load({
       toastTimers.set(item.id, timer)
     }
 
+    /** Success/informational toast. pushToast() maps its argument as an error. */
+    function pushInfo(text) {
+      const now = Date.now()
+      const first = store.toasts[0]
+      if (first && first.title === text && now - first.at < 2000) return
+      toastSeq += 1
+      const item = { id: toastSeq, at: now, level: 'ok', title: String(text), hint: '', detail: '' }
+      store.toasts = [item, ...store.toasts].slice(0, 2)
+      emit()
+      const timer = setTimeout(() => {
+        store.toasts = store.toasts.filter((toast) => toast.id !== item.id)
+        toastTimers.delete(item.id)
+        emit()
+      }, 3000)
+      toastTimers.set(item.id, timer)
+    }
+
     function dismissToast(id) {
       const timer = toastTimers.get(id)
       if (timer !== undefined) clearTimeout(timer)
@@ -878,6 +897,29 @@ window.__ModuleLoader__.load({
       toastTimers.set(item.id, timer)
     }
 
+    let downloadToastTimer = null
+
+    /** Download feedback that also works outside the Remote Deck panel. */
+    function showDownloadToast(text, level) {
+      try {
+        let element = document.getElementById('rd-download-toast')
+        if (element === null) {
+          element = document.createElement('div')
+          element.id = 'rd-download-toast'
+          document.body.appendChild(element)
+        }
+        element.textContent = String(text || '')
+        element.className = 'rd-download-toast show' + (level === 'error' ? ' error' : '')
+        if (downloadToastTimer !== null) clearTimeout(downloadToastTimer)
+        downloadToastTimer = setTimeout(() => {
+          element.className = 'rd-download-toast' + (level === 'error' ? ' error' : '')
+        }, 6000)
+      } catch {
+        /* page not ready */
+      }
+    }
+
+    // ---------------------------------------------------------------- downloads
     const DOWNLOAD_PREFS_KEY = 'dsh-remote-deck:download-prefs'
     const DOWNLOAD_HISTORY_KEY = 'dsh-remote-deck:download-history'
     const DOWNLOAD_DB_NAME = 'dsh-remote-deck-downloads'
@@ -1676,16 +1718,34 @@ window.__ModuleLoader__.load({
       return items.find((item) => samePath(item.path, remote.stub))
     }
 
-    // ---------------------------------------------------------------- styles
+    // ------------------------------------------------- workspace status dots
 
     const WORKSPACE_STATUS_STYLE_ATTR = 'data-rd-ws-status'
     const WORKSPACE_STATUS_ANIMATION = 'rd-ws-status-spin'
     let workspaceStatusCss = ''
 
+    function connectionStatusLabel(status) {
+      if (status === 'connected') return '已连接'
+      if (status === 'connecting') return '连接中'
+      if (status === 'error') return '连接失败'
+      return '未连接'
+    }
+
+    /** One display sentence for the SSH chip's accessible name. */
+    function sshStatusSummary(connections) {
+      if (connections.length === 0) return PRODUCT_NAME + '：还没有 SSH 连接'
+      return PRODUCT_NAME + '：' + connections.map((row) => row.name + ' ' + connectionStatusLabel(row.status)).join('，')
+    }
+
     function cssAttributeValue(value) {
       return String(value || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"')
     }
 
+    /**
+     * Resolve every DSH workspace item that belongs to a remote host.
+     * The host /state row carries workspaceId after 1.6.1; samePath is only a
+     * fallback for an older host whose rules are still in memory.
+     */
     function workspaceStatusEntries() {
       const items = store.workspaces.items || []
       const rows = remoteWorkspaces()
@@ -1728,9 +1788,12 @@ window.__ModuleLoader__.load({
       ].join(';')
       const variants = {
         connected: 'background:var(--dsw-alias-state-success-primary)',
-        connecting: 'background:transparent;border:1.5px solid var(--dsw-alias-state-warn-primary);border-inline-end-color:transparent;animation:' + WORKSPACE_STATUS_ANIMATION + ' 1.2s linear infinite',
+        connecting:
+          'background:transparent;border:1.5px solid var(--dsw-alias-state-warn-primary);border-inline-end-color:transparent;animation:' +
+          WORKSPACE_STATUS_ANIMATION + ' 1.2s linear infinite',
         disconnected: 'background:transparent;border:1.5px solid var(--dsw-alias-label-tertiary)',
-        error: 'background:var(--dsw-alias-state-error-primary);background-image:linear-gradient(135deg,transparent 42%,var(--dsw-alias-label-on-color) 42% 58%,transparent 58%)',
+        error:
+          'background:var(--dsw-alias-state-error-primary);background-image:linear-gradient(135deg,transparent 42%,var(--dsw-alias-label-on-color) 42% 58%,transparent 58%)',
       }
       const rules = ['[data-row-key^="workspace:"]{position:relative}']
       for (const status of Object.keys(grouped)) {
@@ -1752,6 +1815,8 @@ window.__ModuleLoader__.load({
       try {
         syncWorkspaceStatusStylesUnsafe()
       } catch (error) {
+        // The status layer is cosmetic. A DSH DOM/theme change must never take
+        // down the rest of the plugin UI.
         workspaceStatusCss = ''
         if (boot()?.debug === true) console.warn('[remote-deck] workspace status styles:', error)
       }
@@ -1787,6 +1852,8 @@ window.__ModuleLoader__.load({
       }
     }
 
+    // ---------------------------------------------------------------- styles
+
     const COLORS = {
       blue: '#2f7ddd',
       teal: '#12a594',
@@ -1820,6 +1887,9 @@ window.__ModuleLoader__.load({
     }
 
     const ICONS = {
+      wand: '<path d="M15 4V2M15 10V8M10 6h2M18 6h2M4 20l10-10 2 2-10 10z"/>',
+      sliders: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+      lock: '<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
       server: '<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01"/>',
       plus: '<path d="M12 5v14M5 12h14"/>',
       copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
@@ -2881,14 +2951,14 @@ window.__ModuleLoader__.load({
       const connected = connections.filter((row) => row.status === 'connected')
       const label = connected.length === 0 ? 'SSH' : connected.length === 1 ? 'SSH · ' + connected[0].name : t("SSH · {n} 台", { n: (connected.length) })
       const latency = connected.length === 1 && connected[0].latencyMs ? connected[0].latencyMs + 'ms' : ''
+      const ariaLabel = sshStatusSummary(connections)
       return h(React.Fragment, null,
         h('button', {
           type: 'button',
           className: 'rd-chip',
           'data-open': String(open),
-          title: connected.length > 0
-            ? connected.map((row) => row.name).join(', ') + (latency ? ' · ' + latency : '')
-            : t('远程工作台'),
+          'aria-label': ariaLabel,
+          title: ariaLabel + (latency ? ' · ' + latency : ''),
           onClick: () => {
             store.open = !store.open
             if (store.open) void refresh()
@@ -3028,12 +3098,16 @@ window.__ModuleLoader__.load({
           h('span', { className: 't', title: status ? (status.title + ' — ' + status.hint) : '' },
             status ? status.title : (connected.length > 0 ? t("连接正常 · {n} 台在线", { n: (connected.length) }) : t('未连接机器'))),
           status ? h('span', { className: 'retry', onClick: () => void refresh() }, t('重试')) : null,
+          status && /失效|服务|超时/.test(status.title) ? h('span', { className: 'retry', onClick: () => location.reload() }, t('重新加载')) : null,
         ),
         h('div', { className: 'rd-body' },
           !ready
             ? h('div', { className: 'rd-notice' },
               h('b', { style: { display: 'block', marginBottom: 2 } }, t('插件还没激活')),
               t('DSH 需要重启一次才能加载 Remote Deck 的 host 部分。重启后这里会显示连接列表。'))
+            : null,
+          status
+            ? h('div', { className: 'rd-notice' }, status.hint)
             : null,
           connections.length === 0 && ready
             ? h('div', { className: 'rd-hint' }, t('还没有连接。添加一台 SSH 主机后，它的目录就能作为工作区。'))
@@ -3925,6 +3999,38 @@ window.__ModuleLoader__.load({
       return typeof value === 'string' && (/^[A-Za-z]:[\\/]/.test(value) || value.startsWith('\\\\'))
     }
 
+    function downloadNameFor(target) {
+      const parts = String(target || '').split(/[\\/]/)
+      return parts[parts.length - 1] || 'download'
+    }
+
+    async function saveDownload(url, name, mode = 'saveAs') {
+      const desktop = globalThis.dshDesktop
+      if (desktop !== null && typeof desktop === 'object') {
+        const bridge = desktop.fileActions
+        if (bridge !== null && typeof bridge === 'object' && typeof bridge.save === 'function') {
+          return await bridge.save({ url, mode, name })
+        }
+        // Older desktop builds have no fileActions bridge; keep the previous
+        // browser behavior but report it so the caller can explain the fallback.
+        const anchor = document.createElement('a')
+        anchor.href = url
+        anchor.download = name || 'download'
+        document.body.appendChild(anchor)
+        anchor.click()
+        anchor.remove()
+        return { status: 'browser-fallback' }
+      }
+      // Web build: keep the existing browser download behavior.
+      const anchor = document.createElement('a')
+      anchor.href = url
+      anchor.download = name || 'download'
+      document.body.appendChild(anchor)
+      anchor.click()
+      anchor.remove()
+      return { status: 'requested' }
+    }
+
     function downloadUrlFor(connectionId, target) {
       const info = boot()
       if (info === null) return ''
@@ -4410,9 +4516,24 @@ window.__ModuleLoader__.load({
       }, [host.id])
 
       React.useEffect(() => {
-        void load()
-        const timer = setInterval(() => void load(), 8000)
-        return () => clearInterval(timer)
+        let cancelled = false
+        let timer = null
+        let running = false
+        const tick = async () => {
+          if (cancelled || running) return
+          running = true
+          try {
+            await load()
+          } finally {
+            running = false
+          }
+          if (!cancelled) timer = setTimeout(tick, 8000)
+        }
+        void tick()
+        return () => {
+          cancelled = true
+          if (timer !== null) clearTimeout(timer)
+        }
       }, [load])
 
       const start = async (port, local) => {
@@ -6002,14 +6123,27 @@ window.__ModuleLoader__.load({
     function Console() {
       const state = useStore((s) => s.state)
       const ready = useStore((s) => s.ready)
+      const view = useStore((s) => s.consoleView || 'console')
       const selectedId = useStore((s) => s.consoleHost)
       const busy = useStore((s) => s.busy)
       const tab = useStore((s) => s.consoleTab || 'overview')
-
+      const memoryEnabled = useStore((s) => Boolean(s.state && s.state.memory && s.state.memory.enabled === true))
+      const activeTab = tab === 'memory' && !memoryEnabled ? 'overview' : tab
       const quickPins = useStore((s) => s.quickPins || [])
       const [pinHint, setPinHint] = React.useState('')
       const [moreOpen, setMoreOpen] = React.useState(false)
       const moreRef = React.useRef(null)
+
+      if (view === 'settings') {
+        return h('div', { className: 'rd-console' },
+          h('div', { className: 'rd-ctop' },
+            h('button', { className: 'rd-btn ghost', onClick: () => { store.consoleView = 'console'; emit() } }, h(Icon, { name: 'arrowleft', size: 13 }), '返回'),
+            h('span', { className: 't' }, '设置'),
+            h('span', { className: 's' }, PRODUCT_NAME),
+          ),
+          h(RemoteDeckSettings, { state }),
+        )
+      }
 
       const connections = (state && state.connections) || []
       const workspaces = (state && state.workspaces) || []
@@ -6136,12 +6270,12 @@ window.__ModuleLoader__.load({
                 h('div', null, t("远程工作台 {version}", { version: (state.build) })))
               : null,
           ),
-          h('section', { className: 'rd-cpane' + (tab === 'terminal' ? ' term' : '') },
+          h('section', { className: 'rd-cpane' + (activeTab === 'terminal' ? ' term' : '') },
             h('div', { className: 'rd-tabrow' },
               h('div', { className: 'rd-tabs' },
-                [['overview', t('概览')], ['memory', t('记忆')], ['terminal', t('终端')], ['files', t('文件')], ['ports', t('端口转发')]].map(([id, label]) => h('button', {
+                [['overview', t('概览')], ...(memoryEnabled ? [['memory', t('记忆')]] : []), ['terminal', t('终端')], ['files', t('文件')], ['ports', t('端口转发')]].map(([id, label]) => h('button', {
                   key: id,
-                  className: 'rd-tab' + (tab === id ? ' on' : ''),
+                  className: 'rd-tab' + (activeTab === id ? ' on' : ''),
                   onClick: () => { store.consoleTab = id; emit() },
                 }, label)),
               ),
@@ -6155,12 +6289,12 @@ window.__ModuleLoader__.load({
                   : host.status === 'connected' ? t('已连接') : host.status === 'connecting' ? t('连接中') : host.status === 'error' ? t('连接失败') : t('未连接')),
               ),
             ),
-            tab === 'overview'
+            activeTab === 'overview'
               ? null
-              : tab === 'memory'
+              : activeTab === 'memory'
                 ? h(MemoryPanel, { host, workspaces: hostWorkspaces })
                 : host.status !== 'connected'
-                  ? h('div', { className: 'rd-cwrap' + (tab === 'terminal' ? ' full' : ''), style: tab === 'terminal' ? { maxWidth: 'none' } : null },
+                  ? h('div', { className: 'rd-cwrap' + (activeTab === 'terminal' ? ' full' : ''), style: activeTab === 'terminal' ? { maxWidth: 'none' } : null },
                   h('div', { className: 'rd-inline-note' },
                     h('span', { className: 'rd-inline-icon' }, h(Icon, { name: 'server', size: 18 })),
                     h('div', { className: 'rd-inline-text' },
@@ -6180,12 +6314,12 @@ window.__ModuleLoader__.load({
                         onClick: () => act('connect'),
                       }, h(Icon, { name: 'bolt', size: 13 }), host.status === 'error' ? t('重连') : t('连接')),
                   ))
-                  : tab === 'terminal'
+                  : activeTab === 'terminal'
                     ? h(TerminalPanel, { host })
-                    : tab === 'files'
+                    : activeTab === 'files'
                       ? h('div', { className: 'rd-cwrap wide' }, h(FilePanel, { host }))
                       : h('div', { className: 'rd-cwrap' }, h(PortsPanel, { host })),
-            h('div', { className: 'rd-cwrap', style: { display: tab === 'overview' ? 'block' : 'none' } },
+            h('div', { className: 'rd-cwrap', style: { display: activeTab === 'overview' ? 'block' : 'none' } },
             h('div', { className: 'rd-chead' },
               h('span', { className: 'rd-cavatar', style: { background: color } }, h(Icon, { name: 'server', size: 24 })),
               h('div', null,
@@ -6350,6 +6484,15 @@ window.__ModuleLoader__.load({
       }
     }
 
+    function returnToConversation() {
+      try {
+        const layout = ctxRef ? ctxRef.get('layout') : undefined
+        if (layout) layout.selectPanel(null)
+      } catch {
+        /* layout is optional */
+      }
+    }
+
     // ---------------------------------------------------------------- identity
 
     function useRemote(sessionId) {
@@ -6431,16 +6574,6 @@ window.__ModuleLoader__.load({
       }, [active, background, cadence, connectionId, dir, live])
 
       return { config, sample, failure, loading }
-    }
-
-    function SessionBadge({ sessionId }) {
-      const remote = useRemote(sessionId)
-      if (!remote) return null
-      return h('span', {
-        className: 'rd-badge',
-        style: { background: colorOf(remote.color) },
-        title: remote.host + ' · ' + remote.path,
-      }, h(Icon, { name: 'term', size: 9 }))
     }
 
     function SessionHoverExtra({ sessionId }) {
@@ -9932,6 +10065,7 @@ window.__ModuleLoader__.load({
           }
           window.__RD_OPEN_CONSOLE__ = () => openConsole()
           window.__RD_CTX__ = ctx
+          window.__RD_WS_STATUS__ = { get css() { return workspaceStatusCss }, sync: syncWorkspaceStatusStyles }
         } catch {
           /* not a page context */
         }
@@ -9976,8 +10110,11 @@ window.__ModuleLoader__.load({
           }
         }
         bind()
+        let refreshing = false
         const timer = setInterval(() => {
-          if (document.visibilityState !== 'hidden') void refresh()
+          if (refreshing || document.visibilityState === 'hidden') return
+          refreshing = true
+          void refresh().finally(() => { refreshing = false })
         }, 8000)
         const bindTimer = setInterval(() => {
           bind()
@@ -10003,9 +10140,6 @@ window.__ModuleLoader__.load({
       const offs = []
       offs.push(ctx.slots.inject('sidebar.footer.action', () =>
         ctx.slots.register({ name: 'sidebar.footer.action', id: 'remote-deck', order: 20 }, Chip),
-      ))
-      offs.push(ctx.slots.inject('sidebar.session.row.leading', () =>
-        ctx.slots.register({ name: 'sidebar.session.row.leading', id: 'remote-deck-mark', order: 5 }, SessionBadge),
       ))
       offs.push(ctx.slots.inject('sidebar.session.row.hover', () =>
         ctx.slots.register({ name: 'sidebar.session.row.hover', id: 'remote-deck-hover', order: 5 }, SessionHoverExtra),
@@ -10101,6 +10235,17 @@ window.__ModuleLoader__.load({
       ctx.effect(() => () => {
         const node = document.querySelector('style[data-remote-deck]')
         if (node) node.remove()
+        const statusNode = document.querySelector('style[' + WORKSPACE_STATUS_STYLE_ATTR + ']')
+        if (statusNode) statusNode.remove()
+        const transferPanel = document.getElementById('rd-transfer-panel')
+        if (transferPanel) transferPanel.remove()
+        const downloadToast = document.getElementById('rd-download-toast')
+        if (downloadToast) downloadToast.remove()
+        if (downloadBlurHandler !== null) window.removeEventListener('blur', downloadBlurHandler)
+        if (downloadFocusHandler !== null) window.removeEventListener('focus', downloadFocusHandler)
+        downloadBlurHandler = null
+        downloadFocusHandler = null
+        workspaceStatusCss = ''
       }, 'remote-deck: styles')
     }
 

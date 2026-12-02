@@ -43,7 +43,6 @@ addresses and paths are demo data (`dev-box`, `203.0.113.10`, `/srv/demo-app`).
 | Workspace files | The workspace-files card opens a remote file page in a Remote Deck workspace: remote path, right-click upload / download / delete (permanent-deletion confirmation) and a cancellable task bar |
 | Settings | Settings → 远端工作台 applies as you change it (no save button) and follows DSH's own settings styling: terminal font and size, monitor thresholds, transfer cap |
 | Console | The console follows DSH's neutral palette: one background layer, no gradients, colour only for status and destructive actions |
-| Settings (old) | Settings → 远端工作台 holds the terminal font and size, the monitor thresholds and the transfer cap |
 | Sidebar terminal | In a Remote Deck workspace the right-sidebar terminal opens a remote PTY on the SSH host (`bash -l`) instead of a local shell |
 | Monitoring | The header pill shows CPU, memory and the free space of the session path's filesystem, raises an alert icon past a threshold, and keeps the refresh interval, per-metric switches and thresholds in settings |
 | Transfers | Download a remote folder as a streamed `tar.gz` (symlinks skipped, never followed through a loop or a mount) or upload files into the displayed folder over SFTP. A pre-flight scan reports files, bytes and unreadable entries first; upload failures offer 跳过 / 跳过该目录 / 停止; both directions are capped by a size guard |
@@ -51,11 +50,13 @@ addresses and paths are demo data (`dev-box`, `203.0.113.10`, `/srv/demo-app`).
 | Remote Memory | Optional plugin-, machine- and workspace-level notes; environment and project summaries provide context to remote sessions when enabled |
 | Header pill | Inspect the current host and its forwards; the bottom SSH chip opens the quick panel, then Remote console opens the unified console |
 | ProxyJump | Reach a machine through one or more jump hosts: `[user@]host[:port]`, comma-separated for a chain. A hop reuses the configured connection it names, otherwise the target's own key |
-| Workspaces | Browse remote folders with breadcrumbs, filters and keyboard navigation; add one as a DSH workspace; custom sidebar name; remove locally without touching the remote directory |
+| Workspaces | Browse remote folders with breadcrumbs, filters and keyboard navigation; add one as a DSH workspace; custom sidebar name; remove locally without touching the remote directory; grouped/tree sidebar rows show a connection status dot |
 | Sessions | Remote sessions get a header pill, a colour-coded sidebar badge and a hover line; local sessions are unchanged |
 | Console | Machine rail, host overview, stats, workspace cards, recent sessions, search, and a remote file browser with download / save-to-local / reveal |
+| Downloads | Remote and local source files save through the same local transfer panel: bytes, speed, ETA, cancel and a persistent result/history. Default is a save dialog every time; Settings → 下载 can use a fixed directory instead |
 | Terminal | Remote PTY in a full xterm.js terminal: colours, cursor, full-screen programs, paste and replay buffer |
 | Ports | Automatic discovery of remote listening ports, one-click forwarding, persistence and restore on reconnect |
+| Memory | Remote memory (off by default): plugin and per-machine switches, machine/workspace briefs, notes, a ≤2 KB summary injected into new remote sessions, and a `remote_memory` tool; data stays local |
 | Theme | Light and dark, driven by DSH theme tokens |
 
 ## Install
@@ -138,7 +139,10 @@ additional resident service needs to be installed on the remote machine.
 - The background-task list is cleared when DSH restarts; remote processes that have already started continue running.
 - The terminal ships a vendored xterm.js build (colours, cursor, full-screen programs). If the
   asset loader is blocked, the plugin falls back to a plain line renderer.
-- The UI is Chinese-first; English strings land in v1.1.0.
+- Workspace status dots are only visible in the grouped/tree sidebar view; flat,
+  collapsed-rail and search views have no workspace rows. Session badges and the SSH
+  chip still show the host state. Set `DSH_REMOTE_DECK_WORKSPACE_STATUS=0` to disable
+  the dots.
 - `~/.ssh/config` import covers Host/HostName/Port/User/IdentityFile/ProxyJump; proxy commands and
   host-key pinning are not wired into the connection dialogs yet.
 - `ss` or `netstat` is required for automatic port discovery; manual forwarding still works.
@@ -152,8 +156,10 @@ npm run pack:dry     # inspect the published file list
 ```
 
 Design mockups and their sanitized renders live in `docs/design/v2/`; acceptance runs are
-recorded in the CHANGELOG. The version plan is in [ROADMAP.md](ROADMAP.md), release steps in
-[PUBLISH.md](PUBLISH.md), and the iteration runbook in [docs/MAINTENANCE.md](docs/MAINTENANCE.md).
+recorded in the CHANGELOG. The workspace status design and its internal-DOM boundary are in
+[docs/WORKSPACE-STATUS.md](docs/WORKSPACE-STATUS.md). The version plan is in
+[ROADMAP.md](ROADMAP.md), release steps in [PUBLISH.md](PUBLISH.md), and the iteration runbook
+in [docs/MAINTENANCE.md](docs/MAINTENANCE.md).
 
 ## License
 

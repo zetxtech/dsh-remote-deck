@@ -27,3 +27,5 @@
 - CSS 生成和写入采用 best-effort 处理；DOM 或主题结构变化只影响状态点，不影响控制台和其他插件功能。
 - 设置环境变量 `DSH_REMOTE_DECK_WORKSPACE_STATUS=0` 可关闭状态点。
 - 调试环境变量 `DSH_REMOTE_DECK_DEBUG=1` 会开放状态点调试对象并输出相关诊断信息。
+
+状态点使用 CSS 伪元素，不出现在无障碍树中；可通过 SSH 胶囊查看连接状态。

@@ -36,7 +36,8 @@
 
 - SSH 连接、工作区映射、端口转发和远程记忆保存在 `<DSH_HOME>/remote-deck`
 - 远程记忆文件位于本机 `remote-deck/memory` 目录；下载历史和保存偏好保存在浏览器本地，固定目录授权由浏览器保存
-- 远程命令在对应 SSH 主机执行，权限边界由该 SSH 账号决定
+- 远程命令在对应 SSH 主机执行，不经过本地 DSH 沙箱；权限边界由该 SSH 账号决定
+- 远程工作区暂不支持 `apply_patch`，请使用编辑或写入工具
 - 远程工作区状态点依赖 DSH 侧栏的工作区行标识，只在分组/树形视图中显示；可通过 `DSH_REMOTE_DECK_WORKSPACE_STATUS=0` 关闭
 - 调试挂载仅在设置 `DSH_REMOTE_DECK_DEBUG=1` 时开放
 - 插件更新后若 Host 侧服务尚未重新加载，请完全退出并重新启动 DSH

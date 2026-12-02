@@ -4,7 +4,7 @@
 
 ## 0. 当前状态
 
-- 版本：`1.46.1`
+- 当前代码版本：见 `package.json` 的 `version`
 - 仓库：`https://github.com/zetxtech/dsh-remote-deck`（`origin`，CI 与 tag 都在这里）
 - npm：`dsh-remote-deck` 已发布（首个公开版本 `1.46.0`），**之后的版本由 GitHub Actions 通过可信发布（OIDC）自动发出**，不需要本地 token
 - 测试 profile：`deckcheck`（不影响桌面）
@@ -91,11 +91,11 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 -Profile desktop -RemoveO
 
 切换后验证：
 
-1. 侧栏出现 **SSH** 胶囊与 **远程开发**；
+1. 侧栏出现 **SSH** 胶囊，可通过快速面板打开远程控制台；
 2. 旧连接仍在，原工作区仍在侧栏；
 3. 在远程工作区新建会话，`bash` 执行 `pwd` 为远端路径；
 4. 终端能打开、端口页能发现监听端口；
-5. 面板底部 `host 1.0.0`。
+5. 面板底部版本与 `package.json` 一致。
 
 回滚：
 

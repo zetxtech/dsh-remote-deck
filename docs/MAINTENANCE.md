@@ -73,11 +73,17 @@
 | 工作区打不开（attach failed） | DSH_HOME 迁移导致旧路径；插件启动时会自愈，仍失败则用 `-Doctor` 看 stub 路径 |
 | 两个插件同时存在 | 都会接管 `ctx.fs`；用 `install.ps1 -RemoveOld` 或卸载旧插件 |
 | 终端退回纯文本 | xterm 资源加载失败（`/assets/*` 403/404）；检查 token 与 `vendor/xterm` 是否存在 |
+| 工作区状态点不显示 | 仅在 grouped/tree 视图有工作区行；flat/rail/搜索态没有行。DSH 升级后若 `data-row-key` 变化，点会静默消失；用 `DSH_REMOTE_DECK_WORKSPACE_STATUS=0` 可整体关闭，不设则默认开启 |
 
 ## 6. 扩展指引
 
 - **客户端插槽**：`sidebar.footer.action`（SSH 胶囊，打开快速面板）、`main`（控制台，通过 `layout.selectPanel('remote-deck')` 打开），以及 `sidebar.session.row.leading`、`sidebar.session.row.hover`、`conversation.session.header.utilities`。
 - **工作区状态点**：映射和兼容性约束见 [WORKSPACE-STATUS.md](WORKSPACE-STATUS.md)；它只绘制在 DSH 工作区行上，不注册独立导航入口。
+- **下载**：`/local/download` 服务于本机绝对路径（realpath 后的真实文件），不再按
+  DSH_HOME 限流；loopback token 与 DSH 本机文件读取语义是边界。远程文件仍走
+  `/connections/:id/download`。两条路由都可带 `transfer=<id>`，客户端轮询
+  `/transfers/<id>` 获取原生保存过程中的已传输字节；FSA 可用时客户端自己读流并
+  写入保存目标。
 - **Host 侧新增能力**：在 `lib/` 下加模块（如 terminal.js、forwards.js），在 `index.js` 组装，
   在 `lib/api.js` 加回环路由；客户端通过 `call()` 访问。
 - **数据模型**：连接在 `connections.json`（含颜色/自动连接），工作区是带 `.dsh-remote.json` 的 stub，转发在 `forwards.json`；远程记忆的设置、笔记和摘要位于 `memory/`。下载历史和固定目录授权由浏览器本地存储管理。

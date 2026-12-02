@@ -39,7 +39,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "check": "node --check index.js && node --check client.js && node scripts/check-manifest.mjs",
+    "check": "node --check index.js && node --check client.js && node scripts/check-manifest.mjs && node scripts/check-client.mjs",
     "test": "node --test",
     "pack:dry": "npm pack --dry-run"
   },
