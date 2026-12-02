@@ -333,7 +333,7 @@ window.__ModuleLoader__.load({
       "正在启动 shell…": "Starting the shell…",
       "等待远端 shell 就绪": "Waiting for the remote shell",
       "家目录（登录目录）": "Home directory (login directory)",
-      "作用于「远程开发 → 控制台」里的终端；DSH 侧栏终端的字号由 DSH 自身控制": "Applies to the terminal in Remote Dev → Console; the DSH sidebar terminal sets its own font size",
+      "作用于「远程工作台 → 控制台」里的终端；DSH 侧栏终端的字号由 DSH 自身控制": "Applies to the terminal in Remote Workbench → Console; the DSH sidebar terminal sets its own font size",
       "正在加载远程连接…": "Loading remote connections…",
       "正在打包 {n} 项…": "Archiving {n} items…",
       "正在打开远端 shell…": "Opening remote shell…",
@@ -458,6 +458,23 @@ window.__ModuleLoader__.load({
       "这台机器上还没有会话。": "No sessions on this machine yet.",
       "这台机器还没有工作区。": "No workspaces on this machine yet.",
       "远程开发管理": "Manage Remote Development",
+      "远程工作台": "Remote Workbench",
+      "远程工作台管理": "Manage Remote Workbench",
+      "远程工作台 {version}": "Remote Workbench {version}",
+      "返回对话": "Back to conversation",
+      "自动生成的摘要": "Automatically generated summary",
+      "版本控制": "Version control",
+      "未识别技术栈或运行命令": "No stack or run commands detected",
+      "代码仓库": "Repositories",
+      "还有 {n} 个仓库未列出": "{n} more repositories not listed",
+      "目录与组件": "Directories and components",
+      "查看原始 JSON 数据": "View raw JSON data",
+      "项目说明": "Project overview",
+      "顶层目录": "Top-level directories",
+      "入口文档": "Entry documents",
+      "单仓库": "Single repository",
+      "多仓库": "Multiple repositories",
+      "普通目录": "Regular directory",
       "进行中": "In progress",
       "远程开发": "Remote Development",
       "远程控制台": "Remote console",
@@ -861,20 +878,744 @@ window.__ModuleLoader__.load({
       toastTimers.set(item.id, timer)
     }
 
+    const DOWNLOAD_PREFS_KEY = 'dsh-remote-deck:download-prefs'
+    const DOWNLOAD_HISTORY_KEY = 'dsh-remote-deck:download-history'
+    const DOWNLOAD_DB_NAME = 'dsh-remote-deck-downloads'
+    const DOWNLOAD_DB_STORE = 'handles'
+    const DOWNLOAD_DIRECTORY_KEY = 'fixed-directory'
+    const MAX_DOWNLOAD_HISTORY = 20
+    const downloadJobs = new Map()
+    const downloadSubscribers = new Set()
+    let downloadJobSeq = 0
+    let downloadPanel = null
+    let downloadPanelResizeBound = false
+    let downloadBlurHandler = null
+    let downloadFocusHandler = null
+    let fixedDirectoryHandle = null
+    let fixedDirectoryLoaded = false
+    let fixedDirectoryLoading = null
+    let downloadPrefs = readDownloadPrefs()
+    let downloadHistory = readDownloadHistory()
+
+    function readDownloadPrefs() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(DOWNLOAD_PREFS_KEY) || 'null')
+        if (parsed && parsed.mode === 'fixed') return { mode: 'fixed' }
+      } catch {
+        /* ignore unavailable storage */
+      }
+      return { mode: 'ask' }
+    }
+
+    function writeDownloadPrefs() {
+      try {
+        localStorage.setItem(DOWNLOAD_PREFS_KEY, JSON.stringify(downloadPrefs))
+      } catch {
+        /* ignore unavailable storage */
+      }
+    }
+
+    function readDownloadHistory() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(DOWNLOAD_HISTORY_KEY) || 'null')
+        if (Array.isArray(parsed)) return parsed.filter((row) => row && typeof row.name === 'string').slice(0, MAX_DOWNLOAD_HISTORY)
+      } catch {
+        /* ignore unavailable storage */
+      }
+      return []
+    }
+
+    function writeDownloadHistory() {
+      try {
+        localStorage.setItem(DOWNLOAD_HISTORY_KEY, JSON.stringify(downloadHistory.slice(0, MAX_DOWNLOAD_HISTORY)))
+      } catch {
+        /* ignore unavailable storage */
+      }
+    }
+
+    function subscribeDownloads(listener) {
+      downloadSubscribers.add(listener)
+      return () => downloadSubscribers.delete(listener)
+    }
+
+    function notifyDownloads() {
+      for (const listener of downloadSubscribers) {
+        try {
+          listener()
+        } catch {
+          /* a settings surface may have unmounted */
+        }
+      }
+      renderDownloadPanel()
+    }
+
+    function bindDownloadWindowFocus() {
+      if (typeof window === 'undefined' || downloadBlurHandler !== null) return
+      // Native Save-As can stream into Chromium's temporary download while its
+      // dialog is still open. Suppress the capsule while the app is unfocused;
+      // the focus listener restores it only after the dialog closes.
+      downloadBlurHandler = () => {
+        for (const job of downloadJobs.values()) {
+          if (!job.finished) job.suppressed = true
+        }
+        notifyDownloads()
+      }
+      downloadFocusHandler = () => {
+        for (const job of downloadJobs.values()) {
+          if (!job.finished) job.suppressed = false
+        }
+        notifyDownloads()
+      }
+      window.addEventListener('blur', downloadBlurHandler)
+      window.addEventListener('focus', downloadFocusHandler)
+    }
+
+    bindDownloadWindowFocus()
+
+    function formatDownloadBytes(value) {
+      const bytes = Math.max(0, Number(value) || 0)
+      if (bytes < 1024) return bytes + ' B'
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB'
+      if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + ' MB'
+      return (bytes / (1024 * 1024 * 1024)).toFixed(2) + ' GB'
+    }
+
+    function formatDownloadDuration(seconds) {
+      if (!Number.isFinite(seconds) || seconds < 0) return ''
+      if (seconds < 60) return Math.ceil(seconds) + 's'
+      const minutes = Math.floor(seconds / 60)
+      const rest = Math.floor(seconds % 60)
+      return minutes + 'm ' + rest + 's'
+    }
+
+    function canUseFileSystemAccess() {
+      return typeof window !== 'undefined' && window.isSecureContext === true && (
+        typeof window.showSaveFilePicker === 'function' ||
+        (downloadPrefs.mode === 'fixed' && typeof window.showDirectoryPicker === 'function')
+      )
+    }
+
+    function openDownloadDb() {
+      return new Promise((resolvePromise, rejectPromise) => {
+        if (typeof indexedDB === 'undefined') {
+          rejectPromise(new Error('当前环境不支持保存目录句柄'))
+          return
+        }
+        const request = indexedDB.open(DOWNLOAD_DB_NAME, 1)
+        request.onupgradeneeded = () => {
+          const db = request.result
+          if (!db.objectStoreNames.contains(DOWNLOAD_DB_STORE)) db.createObjectStore(DOWNLOAD_DB_STORE)
+        }
+        request.onsuccess = () => resolvePromise(request.result)
+        request.onerror = () => rejectPromise(request.error || new Error('无法打开下载目录存储'))
+      })
+    }
+
+    async function idbGetDownloadHandle() {
+      const db = await openDownloadDb()
+      return await new Promise((resolvePromise, rejectPromise) => {
+        const tx = db.transaction(DOWNLOAD_DB_STORE, 'readonly')
+        const request = tx.objectStore(DOWNLOAD_DB_STORE).get(DOWNLOAD_DIRECTORY_KEY)
+        request.onsuccess = () => resolvePromise(request.result || null)
+        request.onerror = () => rejectPromise(request.error || new Error('无法读取下载目录'))
+      })
+    }
+
+    async function idbSetDownloadHandle(handle) {
+      const db = await openDownloadDb()
+      await new Promise((resolvePromise, rejectPromise) => {
+        const tx = db.transaction(DOWNLOAD_DB_STORE, 'readwrite')
+        const request = handle === null
+          ? tx.objectStore(DOWNLOAD_DB_STORE).delete(DOWNLOAD_DIRECTORY_KEY)
+          : tx.objectStore(DOWNLOAD_DB_STORE).put(handle, DOWNLOAD_DIRECTORY_KEY)
+        request.onsuccess = () => resolvePromise()
+        request.onerror = () => rejectPromise(request.error || new Error('无法保存下载目录'))
+      })
+    }
+
+    async function ensureFixedDirectory() {
+      if (fixedDirectoryLoaded) return fixedDirectoryHandle
+      if (fixedDirectoryLoading !== null) return await fixedDirectoryLoading
+      fixedDirectoryLoading = (async () => {
+        try {
+          fixedDirectoryHandle = await idbGetDownloadHandle()
+        } catch {
+          fixedDirectoryHandle = null
+        }
+        fixedDirectoryLoaded = true
+        fixedDirectoryLoading = null
+        notifyDownloads()
+        return fixedDirectoryHandle
+      })()
+      return await fixedDirectoryLoading
+    }
+
+    async function chooseFixedDirectory() {
+      if (typeof window === 'undefined' || typeof window.showDirectoryPicker !== 'function') {
+        throw new Error('当前环境不支持选择下载目录')
+      }
+      const handle = await window.showDirectoryPicker({ mode: 'readwrite' })
+      await idbSetDownloadHandle(handle)
+      fixedDirectoryHandle = handle
+      fixedDirectoryLoaded = true
+      downloadPrefs = { mode: 'fixed' }
+      writeDownloadPrefs()
+      notifyDownloads()
+      return handle
+    }
+
+    async function clearFixedDirectory() {
+      try {
+        await idbSetDownloadHandle(null)
+      } catch {
+        /* keep the preference clear even when IndexedDB is unavailable */
+      }
+      fixedDirectoryHandle = null
+      fixedDirectoryLoaded = true
+      downloadPrefs = { mode: 'ask' }
+      writeDownloadPrefs()
+      notifyDownloads()
+    }
+
+    async function ensureHandlePermission(handle, mode = 'readwrite') {
+      if (typeof handle.queryPermission !== 'function' || typeof handle.requestPermission !== 'function') return true
+      const options = { mode }
+      if (await handle.queryPermission(options) === 'granted') return true
+      return await handle.requestPermission(options) === 'granted'
+    }
+
+    async function uniqueFileName(directory, name) {
+      const dot = name.lastIndexOf('.')
+      const stem = dot > 0 ? name.slice(0, dot) : name
+      const ext = dot > 0 ? name.slice(dot) : ''
+      let candidate = name
+      let index = 2
+      for (;;) {
+        try {
+          await directory.getFileHandle(candidate)
+          candidate = stem + ' (' + index + ')' + ext
+          index += 1
+        } catch (error) {
+          if (error && error.name === 'NotFoundError') return candidate
+          throw error
+        }
+      }
+    }
+
+    async function chooseDownloadDestination(name) {
+      if (!canUseFileSystemAccess()) return null
+      if (downloadPrefs.mode === 'fixed') {
+        const directory = await ensureFixedDirectory()
+        if (directory !== null && await ensureHandlePermission(directory)) {
+          const fileName = await uniqueFileName(directory, name)
+          const handle = await directory.getFileHandle(fileName, { create: true })
+          return {
+            fixed: true,
+            directory,
+            fileName,
+            handle,
+            label: (directory.name ? directory.name + '\\' : '') + fileName,
+            writable: await handle.createWritable(),
+          }
+        }
+      }
+      if (typeof window.showSaveFilePicker !== 'function') return null
+      const handle = await window.showSaveFilePicker({ suggestedName: name })
+      return {
+        fixed: false,
+        directory: null,
+        fileName: handle.name || name,
+        handle,
+        label: handle.name || name,
+        writable: await handle.createWritable(),
+      }
+    }
+
+    function recordDownload(job) {
+      downloadHistory = [{
+        id: job.id,
+        name: job.name,
+        source: job.source,
+        bytes: job.state === 'done' ? (job.total || job.loaded) : job.loaded,
+        path: job.path || '',
+        state: job.state,
+        error: job.error || '',
+        at: job.endedAt || Date.now(),
+      }, ...downloadHistory].slice(0, MAX_DOWNLOAD_HISTORY)
+      writeDownloadHistory()
+    }
+
+    function finishDownload(job, state, extra = {}) {
+      if (job.finished) return
+      job.finished = true
+      job.state = state
+      job.endedAt = Date.now()
+      job.suppressed = false
+      Object.assign(job, extra)
+      if (job.abort !== null) {
+        try {
+          job.abort.abort()
+        } catch {
+          /* already finished */
+        }
+      }
+      recordDownload(job)
+      // The panel is a progress surface, not a notification tray. Every terminal
+      // state gets the same short three-second tail; Settings owns the record.
+      if (job.visible) {
+        job.dismissTimer = setTimeout(() => {
+          job.dismissTimer = null
+          closeDownloadJob(job)
+        }, 3000)
+      } else {
+        // A cancelled save dialog or a failure before transfer started never
+        // creates a toast in the first place.
+        downloadJobs.delete(job.id)
+      }
+      notifyDownloads()
+    }
+
+    async function startDownload({ url, name, source = '' }) {
+      if (typeof url !== 'string' || url.length === 0) throw new Error('下载地址为空')
+      const safeName = String(name || 'download')
+      for (const existing of downloadJobs.values()) {
+        if (typeof url === 'string' && url.length > 0 && !existing.finished && existing.url === url && existing.name === safeName) return existing
+      }
+      const job = {
+        id: ++downloadJobSeq,
+        name: safeName,
+        url,
+        source,
+        state: 'choosing',
+        visible: false,
+        suppressed: false,
+        loaded: 0,
+        total: 0,
+        speed: 0,
+        eta: 0,
+        startedAt: Date.now(),
+        lastSampleAt: Date.now(),
+        lastSampleBytes: 0,
+        lastRenderAt: 0,
+        path: '',
+        error: '',
+        cancelled: false,
+        finished: false,
+        abort: null,
+        writable: null,
+        transferId: null,
+        dismissTimer: null,
+      }
+      downloadJobs.set(job.id, job)
+      trimDownloadJobs()
+      notifyDownloads()
+
+      void (async () => {
+        let destination = null
+        try {
+          try {
+            destination = await chooseDownloadDestination(safeName)
+          } catch (error) {
+            if (error && error.name === 'AbortError') {
+              finishDownload(job, 'cancelled')
+              return
+            }
+            // A save picker can be unavailable in a host that has the API but
+            // refuses the call; the native DSH save bridge remains the fallback.
+            destination = null
+          }
+
+          if (destination === null) {
+            // The desktop native save bridge owns the destination dialog and
+            // final state. Its URL still visits our Host route, so a transfer id
+            // lets the panel show the bytes that Host has actually streamed.
+            const transferId = 'rd-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8)
+            const separator = url.includes('?') ? '&' : '?'
+            const transferUrl = url + separator + 'transfer=' + encodeURIComponent(transferId)
+            const info = boot()
+            job.transferId = transferId
+            job.state = 'native'
+            notifyDownloads()
+            let lastTransfer = null
+            let pollStopped = false
+            const poll = async (force = false) => {
+              if ((pollStopped && !force) || job.finished || info === null) return
+              try {
+                const response = await fetch(apiBase() + '/transfers/' + encodeURIComponent(transferId), {
+                  headers: { 'x-dsh-remote-token': info.token },
+                  cache: 'no-store',
+                })
+                if (!response.ok) return
+                const payload = await response.json()
+                const transfer = payload && payload.transfer
+                if (!transfer || job.finished) return
+                lastTransfer = transfer
+                job.total = Math.max(0, Number(transfer.total) || 0)
+                job.loaded = Math.max(0, Number(transfer.transferred) || 0)
+                if (transfer.state === 'streaming' || transfer.state === 'done') {
+                  job.visible = true
+                  job.state = 'downloading'
+                  const now = Date.now()
+                  const elapsed = (now - job.lastSampleAt) / 1000
+                  if (elapsed >= 0.25 && job.loaded >= job.lastSampleBytes) {
+                    job.speed = (job.loaded - job.lastSampleBytes) / elapsed
+                    job.lastSampleBytes = job.loaded
+                    job.lastSampleAt = now
+                  }
+                }
+                notifyDownloads()
+              } catch {
+                /* the native dialog may not have issued the request yet */
+              }
+            }
+            const timer = setInterval(() => { void poll() }, 400)
+            try {
+              const result = await saveDownload(transferUrl, safeName)
+              pollStopped = true
+              clearInterval(timer)
+              await poll(true)
+              if (result && result.status === 'saved') {
+                if (!job.visible) job.visible = true
+                finishDownload(job, 'done', {
+                  path: result.path || safeName,
+                  total: job.total || job.loaded || (lastTransfer ? lastTransfer.total : 0),
+                })
+              } else if ((result && result.status === 'cancelled') || (lastTransfer && lastTransfer.state === 'cancelled')) {
+                finishDownload(job, 'cancelled')
+              } else if (lastTransfer && lastTransfer.state === 'error') {
+                finishDownload(job, 'error', { error: lastTransfer.error || 'Transfer failed.' })
+              } else if (lastTransfer && lastTransfer.state === 'done') {
+                job.visible = true
+                finishDownload(job, 'done', { path: safeName, total: job.total || job.loaded })
+              } else {
+                // The native bridge may report a browser-requested save rather
+                // than a completed one; it still deserves a brief terminal chip.
+                job.visible = true
+                finishDownload(job, 'requested')
+              }
+              return
+            } finally {
+              pollStopped = true
+              clearInterval(timer)
+            }
+          }
+
+          job.writable = destination.writable
+          job.path = destination.label
+          job.visible = true
+          job.state = 'downloading'
+          notifyDownloads()
+
+          const abort = new AbortController()
+          job.abort = abort
+          const response = await fetch(url, { signal: abort.signal, cache: 'no-store' })
+          if (!response.ok) {
+            let message = 'HTTP ' + response.status
+            try {
+              const text = await response.text()
+              const parsed = JSON.parse(text)
+              if (parsed && typeof parsed.message === 'string' && parsed.message.length > 0) message = parsed.message
+            } catch {
+              /* keep the status text */
+            }
+            throw new Error(message)
+          }
+          job.total = Math.max(0, Number(response.headers.get('content-length')) || 0)
+          job.lastSampleAt = Date.now()
+          job.lastSampleBytes = 0
+          notifyDownloads()
+
+          if (response.body === null || typeof response.body.getReader !== 'function') {
+            const buffer = await response.arrayBuffer()
+            await destination.writable.write(buffer)
+            job.loaded = buffer.byteLength
+          } else {
+            const reader = response.body.getReader()
+            for (;;) {
+              const chunk = await reader.read()
+              if (chunk.done) break
+              if (job.cancelled) throw Object.assign(new Error('已取消'), { name: 'AbortError' })
+              await destination.writable.write(chunk.value)
+              job.loaded += chunk.value.byteLength
+              const now = Date.now()
+              const elapsed = (now - job.lastSampleAt) / 1000
+              if (elapsed >= 0.25) {
+                job.speed = Math.max(0, (job.loaded - job.lastSampleBytes) / elapsed)
+                job.eta = job.speed > 0 && job.total > 0 ? Math.max(0, (job.total - job.loaded) / job.speed) : 0
+                job.lastSampleAt = now
+                job.lastSampleBytes = job.loaded
+                if (now - job.lastRenderAt >= 150) {
+                  job.lastRenderAt = now
+                  notifyDownloads()
+                }
+              }
+            }
+          }
+          await destination.writable.close()
+          job.speed = 0
+          job.eta = 0
+          finishDownload(job, 'done', { total: job.total || job.loaded, path: destination.label })
+        } catch (error) {
+          try {
+            if (destination && destination.writable) await destination.writable.abort()
+          } catch {
+            /* writer already closed */
+          }
+          try {
+            if (destination && destination.fixed) await destination.directory.removeEntry(destination.fileName)
+          } catch {
+            /* partial file may remain when the filesystem refuses cleanup */
+          }
+          if (job.cancelled || (error && error.name === 'AbortError')) {
+            finishDownload(job, 'cancelled')
+          } else {
+            const message = error instanceof Error ? error.message : String(error)
+            // If the native Save-As had already been invoked, a failure after
+            // that point should still produce a short error chip. A cancelled
+            // picker follows the AbortError/cancelled branch above.
+            if (job.state === 'native' || job.transferId !== null) job.visible = true
+            finishDownload(job, 'error', { error: message })
+          }
+        }
+      })()
+      return job
+    }
+
+    function cancelDownload(job) {
+      if (!job || job.finished) return
+      job.cancelled = true
+      try {
+        if (job.abort !== null) job.abort.abort()
+      } catch {
+        /* already aborted */
+      }
+      if (job.transferId) {
+        const info = boot()
+        if (info !== null) {
+          void fetch(apiBase() + '/transfers/' + encodeURIComponent(job.transferId) + '/cancel', {
+            method: 'POST',
+            headers: { 'x-dsh-remote-token': info.token },
+          }).catch(() => {})
+        }
+      }
+      if (job.state !== 'choosing') finishDownload(job, 'cancelled')
+    }
+
+    function closeDownloadJob(job) {
+      if (!job) return
+      if (job.dismissTimer !== null) {
+        clearTimeout(job.dismissTimer)
+        job.dismissTimer = null
+      }
+      downloadJobs.delete(job.id)
+      notifyDownloads()
+    }
+
+    function trimDownloadJobs() {
+      const rows = [...downloadJobs.values()].sort((a, b) => b.startedAt - a.startedAt)
+      for (let index = 6; index < rows.length; index += 1) {
+        if (rows[index].finished) {
+          if (rows[index].dismissTimer !== null) {
+            clearTimeout(rows[index].dismissTimer)
+            rows[index].dismissTimer = null
+          }
+          downloadJobs.delete(rows[index].id)
+        }
+      }
+    }
+
+    function ensureDownloadStyle() {
+      if (typeof document === 'undefined' || document.querySelector('style[data-rd-download]')) return
+      const style = document.createElement('style')
+      style.setAttribute('data-rd-download', '')
+      style.textContent = `
+        .rd-transfer-panel{position:fixed;z-index:10000;width:min(340px,calc(100vw - 32px));display:flex;flex-direction:column;gap:6px;pointer-events:none}
+        .rd-transfer-row{pointer-events:auto;display:flex;flex-direction:column;gap:7px;padding:9px 11px;border:1px solid var(--dsw-alias-border-l2,rgba(31,35,41,.12));border-radius:10px;background:var(--dsw-alias-bg-layer-1,#fff);box-shadow:0 6px 24px rgba(0,0,0,.12);min-width:0}
+        .rd-transfer-line{display:flex;align-items:center;gap:8px;min-width:0;min-height:20px}
+        .rd-transfer-glyph{width:17px;height:17px;flex:none;display:grid;place-items:center;border-radius:50%;font-size:11px;font-weight:700;color:var(--dsw-alias-label-secondary,#646a73);background:var(--dsw-alias-bg-layer-2,rgba(15,23,42,.06))}
+        .rd-transfer-glyph.ok{color:#16834a;background:rgba(22,163,74,.12)}
+        .rd-transfer-glyph.bad{color:#c0392b;background:rgba(192,57,43,.12)}
+        .rd-transfer-glyph.muted{color:var(--dsw-alias-label-tertiary,#8f959e)}
+        .rd-transfer-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:550;color:var(--dsw-alias-label-primary,#1f2329)}
+        .rd-transfer-status{flex:none;max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;color:var(--dsw-alias-label-secondary,#8f959e);font-variant-numeric:tabular-nums}
+        .rd-transfer-cancel{flex:none;border:0;background:transparent;color:var(--dsw-alias-label-secondary,#646a73);font:inherit;font-size:11px;padding:3px 6px;border-radius:5px;cursor:pointer}
+        .rd-transfer-cancel:hover{background:var(--dsw-alias-bg-layer-2,rgba(15,23,42,.06));color:var(--dsw-alias-label-primary,#1f2329)}
+        .rd-transfer-bar{height:3px;border-radius:4px;overflow:hidden;background:var(--dsw-alias-border-l2,rgba(31,35,41,.1))}
+        .rd-transfer-bar>span{display:block;height:100%;width:0;background:var(--dsw-alias-state-business-primary,#2879d0);transition:width .12s linear}
+        .rd-transfer-row.indeterminate .rd-transfer-bar>span{width:34%;animation:rd-transfer-scan 1.2s ease-in-out infinite}
+        .rd-transfer-row.done .rd-transfer-bar>span{width:100%;background:#20a15a}
+        .rd-transfer-row.error .rd-transfer-bar>span{width:100%;background:#d94b42}
+        .rd-transfer-row.cancelled .rd-transfer-bar>span{width:100%;background:var(--dsw-alias-label-tertiary,#8f959e)}
+        @keyframes rd-transfer-scan{0%{transform:translateX(-110%)}100%{transform:translateX(310%)}}
+        [data-rd-theme="dark"] .rd-transfer-row{box-shadow:0 8px 26px rgba(0,0,0,.32)}
+        @media(prefers-reduced-motion:reduce){.rd-transfer-bar>span{transition:none!important}.rd-transfer-row.indeterminate .rd-transfer-bar>span{animation:none;width:100%}}
+      `
+      document.head.appendChild(style)
+    }
+
+    function ensureDownloadPanel() {
+      if (typeof document === 'undefined') return null
+      ensureDownloadStyle()
+      if (downloadPanel !== null && downloadPanel.isConnected) return downloadPanel
+      downloadPanel = document.createElement('div')
+      downloadPanel.className = 'rd-transfer-panel'
+      downloadPanel.id = 'rd-transfer-panel'
+      document.body.appendChild(downloadPanel)
+      if (!downloadPanelResizeBound && typeof window !== 'undefined') {
+        downloadPanelResizeBound = true
+        window.addEventListener('resize', () => {
+          if (downloadPanel !== null) renderDownloadPanel()
+        })
+      }
+      return downloadPanel
+    }
+
+    function renderDownloadPanel() {
+      if (typeof document === 'undefined') return
+      const rows = [...downloadJobs.values()]
+        .filter((job) => job.visible === true && job.suppressed !== true)
+        .sort((a, b) => a.startedAt - b.startedAt)
+      if (rows.length === 0) {
+        if (downloadPanel !== null) downloadPanel.remove()
+        downloadPanel = null
+        return
+      }
+      const panel = ensureDownloadPanel()
+      if (panel === null) return
+      // Follow the composer: place the capsule just above the input card, not
+      // at a hard-coded offset that can cover it at short window heights.
+      let bottom = 118
+      let right = 18
+      try {
+        // Prefer the largest visible textbox near the bottom. Hidden inputs in
+        // other panels must not push the capsule off-screen.
+        const candidates = [...document.querySelectorAll('[role="textbox"]')]
+          .map((element) => element.getBoundingClientRect())
+          .filter((rect) => rect.width >= 160 && rect.height > 0 && rect.top > window.innerHeight * 0.25 && rect.bottom <= window.innerHeight + 2)
+          .sort((a, b) => (b.width * b.height) - (a.width * a.height))
+        if (candidates.length > 0) {
+          bottom = Math.max(16, Math.min(window.innerHeight - 60, Math.round(window.innerHeight - candidates[0].top + 8)))
+          // Align to the composer's right edge, not the viewport's.
+          right = Math.max(12, Math.round(window.innerWidth - candidates[0].right + 12))
+        }
+      } catch {
+        /* use the fallback */
+      }
+      panel.style.bottom = bottom + 'px'
+      panel.style.right = right + 'px'
+      panel.textContent = ''
+      for (const job of rows) {
+        const active = job.state === 'downloading'
+        const terminal = ['done', 'cancelled', 'requested', 'error'].includes(job.state)
+        const row = document.createElement('div')
+        row.className = 'rd-transfer-row ' + job.state +
+          (terminal ? ' terminal' : '') +
+          (active && job.total === 0 ? ' indeterminate' : '')
+        const line = document.createElement('div')
+        line.className = 'rd-transfer-line'
+
+        const glyph = document.createElement('span')
+        glyph.className = 'rd-transfer-glyph ' +
+          (job.state === 'done' ? 'ok' : job.state === 'error' ? 'bad' : job.state === 'cancelled' ? 'muted' : '')
+        glyph.textContent = job.state === 'done' ? '✓' : job.state === 'error' ? '!' : job.state === 'cancelled' ? '×' : '↓'
+        line.appendChild(glyph)
+
+        const name = document.createElement('span')
+        name.className = 'rd-transfer-name'
+        name.textContent = job.name
+        name.title = job.name
+        line.appendChild(name)
+
+        const status = document.createElement('span')
+        status.className = 'rd-transfer-status'
+        if (job.state === 'done') status.textContent = '已保存'
+        else if (job.state === 'error') {
+          const reason = String(job.error || '').replace(/\s+/g, ' ').trim()
+          status.textContent = reason ? '失败 · ' + reason.slice(0, 28) : '失败'
+          status.title = job.error || ''
+        } else if (job.state === 'cancelled') status.textContent = '已取消'
+        else if (job.state === 'requested') status.textContent = '已交给浏览器'
+        else {
+          const percent = job.total > 0 ? Math.min(100, Math.floor((job.loaded / job.total) * 100)) + '%' : ''
+          const speed = job.speed > 0 ? formatDownloadBytes(job.speed) + '/s' : ''
+          const eta = job.eta > 0 ? '剩余 ' + formatDownloadDuration(job.eta) : ''
+          status.textContent = [percent, speed, eta].filter(Boolean).join(' · ') || '下载中'
+        }
+        line.appendChild(status)
+
+        if (active) {
+          const cancel = document.createElement('button')
+          cancel.type = 'button'
+          cancel.className = 'rd-transfer-cancel'
+          cancel.textContent = '取消'
+          cancel.addEventListener('click', () => cancelDownload(job))
+          line.appendChild(cancel)
+        }
+        row.appendChild(line)
+
+        if (active) {
+          const bar = document.createElement('div')
+          bar.className = 'rd-transfer-bar'
+          const fill = document.createElement('div')
+          fill.className = 'rd-transfer-fill'
+          if (job.total > 0) fill.style.width = Math.min(100, Math.floor((job.loaded / job.total) * 100)) + '%'
+          bar.appendChild(fill)
+          row.appendChild(bar)
+        }
+        panel.appendChild(row)
+      }
+    }
+
+    try {
+      if (boot() && boot().debug === true) {
+        globalThis.__RD_DOWNLOAD_TEST__ = {
+          start: startDownload,
+          cancel: cancelDownload,
+          jobs: () => [...downloadJobs.values()],
+          history: () => downloadHistory.slice(),
+          prefs: () => ({ ...downloadPrefs }),
+          setMode: (mode) => {
+            downloadPrefs = { mode: mode === 'fixed' ? 'fixed' : 'ask' }
+            writeDownloadPrefs()
+            notifyDownloads()
+          },
+          clearHistory: () => {
+            downloadHistory = []
+            writeDownloadHistory()
+            notifyDownloads()
+          },
+        }
+      }
+    } catch {
+      /* debug hook is optional */
+    }
+
+    let refreshInFlight = null
+
     async function refresh() {
+      if (refreshInFlight !== null) return refreshInFlight
       if (boot() === null) {
         store.ready = false
+        syncWorkspaceStatusStyles()
         emit()
         return
       }
+      refreshInFlight = (async () => {
+        try {
+          store.state = await call('/state')
+          store.error = ''
+          store.ready = true
+        } catch (error) {
+          store.error = error instanceof Error ? error.message : String(error)
+        }
+        syncWorkspaceStatusStyles()
+        emit()
+      })()
       try {
-        store.state = await call('/state')
-        store.error = ''
-        store.ready = true
-      } catch (error) {
-        store.error = error instanceof Error ? error.message : String(error)
+        await refreshInFlight
+      } finally {
+        refreshInFlight = null
       }
-      emit()
     }
 
     function readClientServices(ctx) {
@@ -886,6 +1627,7 @@ window.__ModuleLoader__.load({
       } catch {
         /* services appear after boot */
       }
+      syncWorkspaceStatusStyles()
       emit()
     }
 
@@ -935,6 +1677,115 @@ window.__ModuleLoader__.load({
     }
 
     // ---------------------------------------------------------------- styles
+
+    const WORKSPACE_STATUS_STYLE_ATTR = 'data-rd-ws-status'
+    const WORKSPACE_STATUS_ANIMATION = 'rd-ws-status-spin'
+    let workspaceStatusCss = ''
+
+    function cssAttributeValue(value) {
+      return String(value || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+    }
+
+    function workspaceStatusEntries() {
+      const items = store.workspaces.items || []
+      const rows = remoteWorkspaces()
+      const connections = (store.state && store.state.connections) || []
+      const entries = []
+      const seen = new Set()
+      for (const item of items) {
+        const row = (item.workspaceId
+          ? rows.find((candidate) => candidate.workspaceId === item.workspaceId)
+          : undefined) ?? rows.find((candidate) => samePath(candidate.stub, item.path))
+        if (row === undefined) continue
+        const workspaceId = row.workspaceId || item.workspaceId
+        if (typeof workspaceId !== 'string' || workspaceId.length === 0 || seen.has(workspaceId)) continue
+        const host = connections.find((candidate) => candidate.id === row.connectionId)
+        if (host === undefined) continue
+        const status = host.status === 'connected' || host.status === 'connecting' || host.status === 'error'
+          ? host.status
+          : 'disconnected'
+        entries.push({ workspaceId, status })
+        seen.add(workspaceId)
+      }
+      return entries
+    }
+
+    function workspaceStatusRules(entries) {
+      const grouped = { connected: [], connecting: [], disconnected: [], error: [] }
+      for (const entry of entries) grouped[entry.status].push(entry.workspaceId)
+      const common = [
+        'content:""',
+        'position:absolute',
+        'box-sizing:border-box',
+        'width:7px',
+        'height:7px',
+        'border-radius:50%',
+        'inset-inline-start:calc(var(--dsh-sidebar-row-padding,12px) - var(--dsh-sidebar-paint-inset,3px) + var(--dsh-workspace-indent,0px) + 10px)',
+        'top:calc(50% + 5.5px)',
+        'pointer-events:none',
+        'z-index:1',
+        'box-shadow:0 0 0 1.5px var(--dsw-specific-sidebar-fill)',
+      ].join(';')
+      const variants = {
+        connected: 'background:var(--dsw-alias-state-success-primary)',
+        connecting: 'background:transparent;border:1.5px solid var(--dsw-alias-state-warn-primary);border-inline-end-color:transparent;animation:' + WORKSPACE_STATUS_ANIMATION + ' 1.2s linear infinite',
+        disconnected: 'background:transparent;border:1.5px solid var(--dsw-alias-label-tertiary)',
+        error: 'background:var(--dsw-alias-state-error-primary);background-image:linear-gradient(135deg,transparent 42%,var(--dsw-alias-label-on-color) 42% 58%,transparent 58%)',
+      }
+      const rules = ['[data-row-key^="workspace:"]{position:relative}']
+      for (const status of Object.keys(grouped)) {
+        const ids = grouped[status]
+        if (ids.length === 0) continue
+        const selectors = ids
+          .map((id) => '[data-row-key="workspace:' + cssAttributeValue(id) + '"]::after')
+          .join(',')
+        rules.push(selectors + '{' + common + ';' + variants[status] + '}')
+      }
+      rules.push(
+        '@keyframes ' + WORKSPACE_STATUS_ANIMATION + '{to{transform:rotate(360deg)}}',
+        '@media (prefers-reduced-motion: reduce){[data-row-key^="workspace:"]::after{animation:none!important}}',
+      )
+      return rules.join('\n')
+    }
+
+    function syncWorkspaceStatusStyles() {
+      try {
+        syncWorkspaceStatusStylesUnsafe()
+      } catch (error) {
+        workspaceStatusCss = ''
+        if (boot()?.debug === true) console.warn('[remote-deck] workspace status styles:', error)
+      }
+    }
+
+    function syncWorkspaceStatusStylesUnsafe() {
+      if (typeof document === 'undefined') return
+      const info = boot()
+      if (info === null || info.workspaceStatus === false) {
+        const old = document.querySelector('style[' + WORKSPACE_STATUS_STYLE_ATTR + ']')
+        if (old !== null) old.remove()
+        workspaceStatusCss = ''
+        return
+      }
+      if (!store.ready || store.state === null) return
+      const entries = workspaceStatusEntries()
+      const css = workspaceStatusRules(entries)
+      if (css === workspaceStatusCss) return
+      let node = document.querySelector('style[' + WORKSPACE_STATUS_STYLE_ATTR + ']')
+      if (node === null) {
+        node = document.createElement('style')
+        node.setAttribute(WORKSPACE_STATUS_STYLE_ATTR, '1')
+        document.head.appendChild(node)
+      }
+      node.textContent = css
+      workspaceStatusCss = css
+      if (info.debug === true) {
+        window.__RD_WS_STATUS__ = {
+          css,
+          entries,
+          sync: syncWorkspaceStatusStyles,
+        }
+      }
+    }
 
     const COLORS = {
       blue: '#2f7ddd',
@@ -1181,6 +2032,7 @@ window.__ModuleLoader__.load({
       .rd-ctop .t { font-size:14px;font-weight:650 }
       .rd-ctop .s { font-size:12px;color:var(--dsw-alias-label-secondary,#8f959e) }
       .rd-ctop .r { margin-left:auto;display:flex;gap:8px;align-items:center;flex:none }
+      .rd-ctop > .rd-btn { height:28px;padding:0 10px;font-size:12px }
       /* On a narrow panel the title gives way, never the status chip. */
       .rd-ctop .t, .rd-ctop .s { min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
       .rd-chip { display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 11px;border:1px solid var(--dsw-alias-border-l2,#e8e8ec);border-radius:var(--dsw-radius-sm,8px);background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#1f2329);font-size:12px;white-space:nowrap }
@@ -1289,7 +2141,6 @@ window.__ModuleLoader__.load({
       .rd-sess .m2 { margin-left:auto;font-size:10.5px;color:var(--dsw-alias-label-secondary,#8f959e) }
       .rd-empty { border:1px dashed rgba(15,23,42,.18);border-radius:12px;padding:28px;text-align:center;color:var(--dsw-alias-label-secondary,#8f959e);font-size:12px;line-height:1.7 }
       .rd-empty .rd-btn { margin-top:12px }
-      .rd-pico { display:inline-flex;align-items:center;justify-content:center;flex:none;width:16px;height:16px;color:inherit }
 
       /* ---- remote files ---- */
       .rd-files { padding: 12px 0 18px }
@@ -2037,7 +2888,7 @@ window.__ModuleLoader__.load({
           'data-open': String(open),
           title: connected.length > 0
             ? connected.map((row) => row.name).join(', ') + (latency ? ' · ' + latency : '')
-            : t('远程开发'),
+            : t('远程工作台'),
           onClick: () => {
             store.open = !store.open
             if (store.open) void refresh()
@@ -2161,7 +3012,7 @@ window.__ModuleLoader__.load({
       return h('div', { className: 'rd-panel', ref: panelRef },
         h('div', { className: 'rd-head' },
           h('div', null,
-            h('div', { className: 't' }, t('远程开发')),
+            h('div', { className: 't' }, t('远程工作台')),
             h('div', { className: 's' }, ready
               ? t("{connected} 台已连接 · {workspaces} 个工作区", { connected: (connected.length), workspaces: (workspaces.length) })
               : t('正在加载 host…')),
@@ -2685,23 +3536,26 @@ window.__ModuleLoader__.load({
       const targetPath = ((selected || (pathOpen ? pathInput.trim() : '') || (listing && listing.path) || '').replace(/\/+$/, '')) || '/'
       const mkdirTarget = pathOpen ? pathInput.trim() : (listing ? listing.path : '')
 
-      const load = React.useCallback(async (target, hostRow) => {
+      const load = React.useCallback(async (target, hostRow, offset = 0, append = false) => {
         if (!hostRow) return
-        setBusy('dirs')
+        setBusy(append ? 'more' : 'dirs')
         setError('')
         try {
           if (hostRow.status !== 'connected') {
             await call('/connections/' + hostRow.id + '/action', { method: 'POST', body: { action: 'connect' } })
             await refresh()
           }
-          const result = await call('/connections/' + hostRow.id + '/dirs?path=' + encodeURIComponent(target || '~'))
-          setListing(result)
+          const result = await call('/connections/' + hostRow.id + '/dirs?path=' + encodeURIComponent(target || '~') + '&offset=' + offset + '&limit=500')
+          setListing((previous) => append && previous && previous.path === result.path
+            ? { ...result, dirs: [...(previous.dirs || []), ...(result.dirs || [])] }
+            : result)
           setPathInput(result.path)
-          setSelected('')
+          if (!append) setSelected('')
         } catch (failure) {
           setError(failure instanceof Error ? failure.message : String(failure))
+        } finally {
+          setBusy('')
         }
-        setBusy('')
       }, [])
 
       React.useEffect(() => {
@@ -2745,6 +3599,11 @@ window.__ModuleLoader__.load({
       }
 
       const enter = (dir) => { setSelected(dir.path); void load(dir.path, host) }
+
+      const loadMore = () => {
+        if (!listing || listing.hasMore !== true || busy !== '') return
+        void load(listing.path, host, Number(listing.offset) + Number(listing.limit), true)
+      }
 
       const add = () => {
         void (async () => {
@@ -2945,6 +3804,11 @@ window.__ModuleLoader__.load({
                     h('span', { className: 'dim2' }, dir.mtime ? ago(dir.mtime) : ''),
                     h('span', { className: 'dim2' }, t('目录')),
                   )),
+              listing && listing.hasMore === true
+                ? h('div', { className: 'rd-wsrow', style: { justifyContent: 'center' } },
+                  h('button', { className: 'rd-btn sm', disabled: busy === 'more', onClick: loadMore },
+                    busy === 'more' ? t('加载中…') : t('加载更多（{shown}/{total}）', { shown: (listing.dirs || []).length, total: listing.total })))
+                : null,
             ),
             h('div', { className: 'rd-wsfoot' },
               h('span', null, t('双击进入目录 · ↑↓ 选择 · Enter 进入 · Backspace 上级')),
@@ -3025,15 +3889,6 @@ window.__ModuleLoader__.load({
       }
       out.sort((a, b) => (b.summary.updatedAt || 0) - (a.summary.updatedAt || 0))
       return out
-    }
-
-    function ConsoleIcon({ size = 16, active }) {
-      return h('span', {
-        className: 'rd-pico',
-        'data-active': String(active === true),
-        style: { width: size + 'px', height: size + 'px' },
-        title: 'Remote Deck',
-      }, h(Icon, { name: 'server', size }))
     }
 
     // ---------------------------------------------------------------- terminal + ports
@@ -3224,10 +4079,12 @@ window.__ModuleLoader__.load({
           /* element not measured yet */
         }
         termRef.current = term
-        try {
-          window.__RD_TERM__ = term
-        } catch {
-          /* not a page */
+        if (boot()?.debug === true) {
+          try {
+            window.__RD_TERM__ = term
+          } catch {
+            /* not a page */
+          }
         }
         term.focus()
         term.onData((data) => {
@@ -3396,10 +4253,12 @@ window.__ModuleLoader__.load({
           const created = await call('/terminals', { method: 'POST', body: { connectionId: host.id, cols: 120, rows: 30, title: host.name } })
           sessionRef.current = created.id
           setSessionId(created.id)
-          try {
-            window.__RD_TERM_ID__ = created.id
-          } catch {
-            /* not a page */
+          if (boot()?.debug === true) {
+            try {
+              window.__RD_TERM_ID__ = created.id
+            } catch {
+              /* not a page */
+            }
           }
           const info = boot()
           if (info === null) throw new Error('remote-deck is not active')
@@ -3530,8 +4389,11 @@ window.__ModuleLoader__.load({
       const [error, setError] = React.useState('')
       const [remotePort, setRemotePort] = React.useState('')
       const [localPort, setLocalPort] = React.useState('')
+      const loadingRef = React.useRef(false)
 
       const load = React.useCallback(async () => {
+        if (loadingRef.current) return
+        loadingRef.current = true
         try {
           const [detected, all] = await Promise.all([
             call('/connections/' + host.id + '/ports'),
@@ -3542,6 +4404,8 @@ window.__ModuleLoader__.load({
           setError('')
         } catch (failure) {
           setError(failure instanceof Error ? failure.message : String(failure))
+        } finally {
+          loadingRef.current = false
         }
       }, [host.id])
 
@@ -4367,6 +5231,564 @@ window.__ModuleLoader__.load({
      * button: an edit is previewed at once and persisted ~400ms later, with the
      * control rolled back if the host refuses it.
      */
+    function MemoryNoteEditor({ note, onSave, onCancel }) {
+      const [text, setText] = React.useState(note && note.text ? note.text : '')
+      const [kind, setKind] = React.useState(note && note.kind ? note.kind : 'fact')
+      const [tags, setTags] = React.useState(note && Array.isArray(note.tags) ? note.tags.join(', ') : '')
+      const [pinned, setPinned] = React.useState(note && note.pinned === true)
+      const [busy, setBusy] = React.useState(false)
+      const [error, setError] = React.useState('')
+      const save = async () => {
+        if (text.trim().length === 0 || busy) return
+        setBusy(true)
+        setError('')
+        try {
+          await onSave({
+            id: note && note.id ? note.id : undefined,
+            text: text.trim(),
+            kind,
+            tags: tags.split(',').map((item) => item.trim()).filter(Boolean),
+            pinned,
+          })
+        } catch (failure) {
+          setError(failure instanceof Error ? failure.message : String(failure))
+        } finally {
+          setBusy(false)
+        }
+      }
+      return h('div', { className: 'rd-set-group', style: { marginTop: 10 } },
+        h('div', { className: 'rd-set-title' }, note ? t('编辑记忆') : t('添加记忆')),
+        h('textarea', {
+          className: 'rd-edit-area',
+          value: text,
+          maxLength: 500,
+          rows: 4,
+          placeholder: t('记录稳定的环境事实、常用命令或项目约束'),
+          onChange: (event) => setText(event.target.value),
+          style: { minHeight: 88, width: '100%', boxSizing: 'border-box' },
+        }),
+        h('div', { className: 'rd-set-row' },
+          h('div', { className: 'rd-set-textcol' },
+            h('span', { className: 'rd-set-label' }, t('类型')),
+            h('span', { className: 'rd-set-desc' }, text.length + ' / 500')),
+          h('div', { className: 'rd-set-control' },
+            h('select', { value: kind, onChange: (event) => setKind(event.target.value) },
+              ...[['fact', '事实'], ['preference', '偏好'], ['command', '命令'], ['caution', '注意事项'], ['decision', '决定']].map(([value, label]) => h('option', { key: value, value }, label)))),
+        ),
+        h('div', { className: 'rd-set-row' },
+          h('div', { className: 'rd-set-textcol' },
+            h('span', { className: 'rd-set-label' }, t('标签')),
+            h('span', { className: 'rd-set-desc' }, t('使用逗号分隔，可留空'))),
+          h('div', { className: 'rd-set-control', style: { minWidth: 220 } },
+            h('input', { className: 'rd-input', value: tags, onChange: (event) => setTags(event.target.value), placeholder: t('部署、Python、GPU') })),
+        ),
+        h('div', { className: 'rd-set-row' },
+          h('div', { className: 'rd-set-textcol' }, h('span', { className: 'rd-set-label' }, t('置顶'))),
+          h('div', { className: 'rd-set-control' },
+            h('input', { type: 'checkbox', checked: pinned, onChange: (event) => setPinned(event.target.checked) })),
+        ),
+        error ? h('div', { className: 'rd-err' }, error) : null,
+        h('div', { style: { display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 8 } },
+          h('button', { className: 'rd-btn', type: 'button', disabled: busy, onClick: onCancel }, t('取消')),
+          h('button', { className: 'rd-btn primary', type: 'button', disabled: busy || text.trim().length === 0, onClick: () => void save() }, busy ? t('保存中…') : t('保存'))),
+      )
+    }
+
+    function MemoryNotesList({ notes, onEdit, onArchive, onRestore }) {
+      const rows = Array.isArray(notes) ? notes : []
+      const active = rows.filter((note) => note.status === 'active')
+      const archived = rows.filter((note) => note.status !== 'active')
+      const render = (note, isArchived) => h('div', {
+        key: note.id,
+        className: 'rd-set-row',
+        style: { alignItems: 'flex-start', borderBottom: '1px solid var(--dsw-alias-border-l1,rgba(15,23,42,.08))' },
+      },
+        h('div', { className: 'rd-set-textcol', style: { minWidth: 0 } },
+          h('span', { className: 'rd-set-label', style: { whiteSpace: 'normal', overflowWrap: 'anywhere' } }, note.text),
+          h('span', { className: 'rd-set-desc' }, [
+            memoryKindLabel(note.kind),
+            note.pinned ? t('置顶') : '',
+            ...(Array.isArray(note.tags) ? note.tags.map((tag) => '#' + tag) : []),
+          ].filter(Boolean).join(' · '))),
+        h('div', { className: 'rd-set-control', style: { flex: 'none', gap: 4 } },
+          isArchived
+            ? h('button', { className: 'rd-btn sm', type: 'button', onClick: () => onRestore(note) }, t('恢复'))
+            : h(React.Fragment, null,
+                h('button', { className: 'rd-btn sm', type: 'button', onClick: () => onEdit(note) }, t('编辑')),
+                h('button', { className: 'rd-btn sm', type: 'button', onClick: () => onArchive(note) }, t('归档')))),
+      )
+      return h('div', { className: 'rd-set-group', style: { gap: 0 } },
+        active.length > 0
+          ? active.map((note) => render(note, false))
+          : h('div', { className: 'rd-set-desc', style: { padding: '10px 0' } }, t('还没有记忆笔记')),
+        archived.length > 0
+          ? h('details', { style: { marginTop: 10 } },
+              h('summary', { className: 'rd-set-desc', style: { cursor: 'pointer' } }, t('已归档（{n}）', { n: archived.length })),
+              archived.map((note) => render(note, true)))
+          : null,
+      )
+    }
+
+    function memoryKindLabel(kind) {
+      return ({ fact: t('事实'), preference: t('偏好'), command: t('命令'), caution: t('注意事项'), decision: t('决定') })[kind] || t('事实')
+    }
+
+    function DownloadSettingsPanel() {
+      const [, setRevision] = React.useState(0)
+      const [error, setError] = React.useState('')
+      React.useEffect(() => {
+        const off = subscribeDownloads(() => setRevision((value) => value + 1))
+        void ensureFixedDirectory()
+        return off
+      }, [])
+      const chooseDirectory = async () => {
+        setError('')
+        try {
+          await chooseFixedDirectory()
+        } catch (failure) {
+          setError(failure instanceof Error ? failure.message : String(failure))
+        }
+      }
+      const setMode = (mode) => {
+        if (mode === 'fixed' && fixedDirectoryHandle === null) {
+          void chooseDirectory()
+          return
+        }
+        downloadPrefs = { mode: mode === 'fixed' ? 'fixed' : 'ask' }
+        writeDownloadPrefs()
+        notifyDownloads()
+      }
+      const clearHistory = () => {
+        downloadHistory = []
+        writeDownloadHistory()
+        notifyDownloads()
+      }
+      const stateLabel = (state) => ({
+        done: t('已保存'),
+        cancelled: t('已取消'),
+        requested: t('已交给系统'),
+        error: t('失败'),
+      })[state] || t('处理中')
+      return h('div', { className: 'rd-set-group' },
+        h('div', { className: 'rd-set-title' }, t('下载管理')),
+        h('div', { className: 'rd-set-desc' }, t('统一管理本地文件和远程文件的保存位置与下载记录。')),
+        h('div', { className: 'rd-set-row' },
+          h('div', { className: 'rd-set-textcol' },
+            h('span', { className: 'rd-set-label' }, t('保存位置')),
+            h('span', { className: 'rd-set-desc' }, downloadPrefs.mode === 'fixed' && fixedDirectoryHandle
+              ? t('固定目录：{name}', { name: fixedDirectoryHandle.name })
+              : t('每次下载时选择保存位置'))),
+          h('div', { className: 'rd-set-control' },
+            h('button', { className: 'rd-btn' + (downloadPrefs.mode === 'ask' ? ' primary' : ''), type: 'button', onClick: () => setMode('ask') }, t('每次询问')),
+            h('button', { className: 'rd-btn' + (downloadPrefs.mode === 'fixed' ? ' primary' : ''), type: 'button', onClick: () => void chooseDirectory() }, t('选择固定目录'))),
+        ),
+        downloadPrefs.mode === 'fixed'
+          ? h('div', { className: 'rd-set-row' },
+              h('div', { className: 'rd-set-textcol' },
+                h('span', { className: 'rd-set-label' }, fixedDirectoryHandle ? fixedDirectoryHandle.name : t('尚未选择目录')),
+                h('span', { className: 'rd-set-desc' }, t('后续下载将直接保存到该目录'))),
+              h('div', { className: 'rd-set-control' },
+                h('button', { className: 'rd-btn', type: 'button', onClick: () => void chooseDirectory() }, t('更换目录')),
+                h('button', { className: 'rd-btn', type: 'button', onClick: () => void clearFixedDirectory() }, t('清除'))))
+          : null,
+        error ? h('div', { className: 'rd-err' }, error) : null,
+        h('div', { className: 'rd-set-row', style: { marginTop: 8 } },
+          h('div', { className: 'rd-set-textcol' },
+            h('span', { className: 'rd-set-label' }, t('最近下载')),
+            h('span', { className: 'rd-set-desc' }, t('保留最近 {n} 条记录', { n: MAX_DOWNLOAD_HISTORY }))),
+          h('div', { className: 'rd-set-control' },
+            h('button', { className: 'rd-btn', type: 'button', disabled: downloadHistory.length === 0, onClick: clearHistory }, t('清空记录'))),
+        ),
+        downloadHistory.length > 0
+          ? h('div', { className: 'rd-set-group', style: { gap: 0 } }, ...downloadHistory.map((item) => h('div', {
+              className: 'rd-set-row',
+              key: item.id,
+              style: { alignItems: 'flex-start', borderBottom: '1px solid var(--dsw-alias-border-l1,rgba(15,23,42,.08))' },
+            },
+              h('div', { className: 'rd-set-textcol', style: { minWidth: 0 } },
+                h('span', { className: 'rd-set-label', style: { overflowWrap: 'anywhere' } }, item.name),
+                h('span', { className: 'rd-set-desc' }, [
+                  item.source,
+                  formatDownloadBytes(item.bytes || 0),
+                  item.path,
+                  item.at ? new Date(item.at).toLocaleString() : '',
+                  item.error,
+                ].filter(Boolean).join(' · '))),
+              h('span', { className: 'rd-set-value' }, stateLabel(item.state)),
+            )))
+          : h('div', { className: 'rd-set-desc', style: { padding: '10px 0' } }, t('还没有下载记录')),
+      )
+    }
+
+    function MemorySettingsPanel() {
+      const [data, setData] = React.useState(null)
+      const [loading, setLoading] = React.useState(true)
+      const [busy, setBusy] = React.useState(false)
+      const [error, setError] = React.useState('')
+      const [editor, setEditor] = React.useState(null)
+      const load = React.useCallback(async () => {
+        setLoading(true)
+        setError('')
+        try {
+          setData(await call('/memory/plugin'))
+        } catch (failure) {
+          setError(failure instanceof Error ? failure.message : String(failure))
+        } finally {
+          setLoading(false)
+        }
+      }, [])
+      React.useEffect(() => { void load() }, [load])
+      const update = async (patch) => {
+        setBusy(true)
+        setError('')
+        try {
+          await call('/memory/settings', { method: 'POST', body: patch })
+          await load()
+          await refresh()
+        } catch (failure) {
+          setError(failure instanceof Error ? failure.message : String(failure))
+        } finally {
+          setBusy(false)
+        }
+      }
+      const savePluginNote = async (note) => {
+        await call('/memory/note', { method: 'POST', body: { ...note, scope: 'plugin' } })
+        setEditor(null)
+        await load()
+      }
+      const noteAction = async (action, note) => {
+        await call('/memory/note/' + action, { method: 'POST', body: { scope: 'plugin', id: note.id } })
+        await load()
+      }
+      const settings = data && data.settings
+      const notes = data && Array.isArray(data.notes) ? data.notes : []
+      return h('div', { className: 'rd-set-group' },
+        h('div', { className: 'rd-set-title' }, t('远程记忆')),
+        h('div', { className: 'rd-set-desc' }, t('为远程机器和工作区保存环境摘要、项目约束与长期笔记。记忆默认关闭，开启后仍需逐台机器启用。')),
+        error ? h('div', { className: 'rd-err' }, error) : null,
+        loading && settings === undefined ? h('div', { className: 'rd-set-desc' }, t('正在读取记忆设置…')) : null,
+        settings ? h(React.Fragment, null,
+          h('div', { className: 'rd-set-row' },
+            h('div', { className: 'rd-set-textcol' },
+              h('span', { className: 'rd-set-label' }, t('启用远程记忆')),
+              h('span', { className: 'rd-set-desc' }, t('开启后，只有已启用的远程机器会向 Agent 注入记忆'))),
+            h('div', { className: 'rd-set-control' },
+              h('input', { type: 'checkbox', checked: settings.enabled === true, disabled: busy, onChange: (event) => void update({ enabled: event.target.checked }) })),
+          ),
+          h('div', { className: 'rd-set-row' },
+            h('div', { className: 'rd-set-textcol' },
+              h('span', { className: 'rd-set-label' }, t('上下文预算')),
+              h('span', { className: 'rd-set-desc' }, t('限制自动注入长度，详细记忆可由 Agent 按需查询'))),
+            h('div', { className: 'rd-set-control' },
+              h('select', { value: String(settings.injectBytes || 2000), disabled: busy, onChange: (event) => void update({ injectBytes: Number(event.target.value) }) },
+                h('option', { value: '1024' }, '1 KB'),
+                h('option', { value: '2000' }, '2 KB'),
+                h('option', { value: '3000' }, '3 KB'))),
+          ),
+          h('div', { className: 'rd-set-row' },
+            h('div', { className: 'rd-set-textcol' },
+              h('span', { className: 'rd-set-label' }, t('自动探测服务器环境')),
+              h('span', { className: 'rd-set-desc' }, t('读取系统版本、资源概况和常用开发工具'))),
+            h('div', { className: 'rd-set-control' },
+              h('input', { type: 'checkbox', checked: settings.machineProbe !== false, disabled: busy, onChange: (event) => void update({ machineProbe: event.target.checked }) })),
+          ),
+          h('div', { className: 'rd-set-row' },
+            h('div', { className: 'rd-set-textcol' },
+              h('span', { className: 'rd-set-label' }, t('自动扫描工作区')),
+              h('span', { className: 'rd-set-desc' }, t('识别代码仓库、技术栈、运行命令和项目说明'))),
+            h('div', { className: 'rd-set-control' },
+              h('input', { type: 'checkbox', checked: settings.workspaceScan !== false, disabled: busy, onChange: (event) => void update({ workspaceScan: event.target.checked }) })),
+          ),
+          h('div', { className: 'rd-set-row' },
+            h('div', { className: 'rd-set-textcol' },
+              h('span', { className: 'rd-set-label' }, t('探测缓存时长')),
+              h('span', { className: 'rd-set-desc' }, t('减少重复连接与扫描'))),
+            h('div', { className: 'rd-set-control' },
+              h('select', { value: String(settings.probeTtlHours || 24), disabled: busy, onChange: (event) => void update({ probeTtlHours: Number(event.target.value) }) },
+                h('option', { value: '6' }, t('6 小时')),
+                h('option', { value: '24' }, t('24 小时')),
+                h('option', { value: '72' }, t('3 天')),
+                h('option', { value: '168' }, t('7 天')))),
+          ),
+          h('div', { className: 'rd-set-row' },
+            h('div', { className: 'rd-set-textcol' },
+              h('span', { className: 'rd-set-label' }, t('插件级笔记')),
+              h('span', { className: 'rd-set-desc' }, t('适用于所有远程机器的通用约束与偏好'))),
+            h('div', { className: 'rd-set-control' },
+              h('button', { className: 'rd-btn', type: 'button', onClick: () => setEditor({ note: null }) }, t('添加'))),
+          ),
+          h(MemoryNotesList, {
+            notes,
+            onEdit: (note) => setEditor({ note }),
+            onArchive: (note) => void noteAction('archive', note),
+            onRestore: (note) => void noteAction('restore', note),
+          }),
+          editor ? h(MemoryNoteEditor, {
+            note: editor.note,
+            onCancel: () => setEditor(null),
+            onSave: savePluginNote,
+          }) : null,
+        ) : null,
+      )
+    }
+
+    function MemoryBriefCard({ title, brief }) {
+      const data = brief && brief.data && typeof brief.data === 'object' ? brief.data : null
+      const rows = []
+      if (data && data.os) rows.push([t('系统'), data.os])
+      if (data && data.resources) rows.push([t('资源'), data.resources])
+      if (data && data.shell) rows.push([t('Shell'), data.shell])
+      if (data && Array.isArray(data.tools) && data.tools.length > 0) rows.push([t('工具'), data.tools.join('、')])
+      if (data && data.git && data.git.remote) rows.push([t('Git'), data.git.remote])
+      if (data && data.vcs) rows.push([t('版本控制'), data.vcs])
+      if (data && data.stack) rows.push([t('技术栈'), data.stack])
+      if (data && Array.isArray(data.commands) && data.commands.length > 0) rows.push([t('运行命令'), data.commands.join(' · ')])
+      if (data && Array.isArray(data.entryDocs) && data.entryDocs.length > 0) rows.push([t('入口文档'), data.entryDocs.join(' · ')])
+      if (data && Array.isArray(data.dirs) && data.dirs.length > 0) rows.push([t('顶层目录'), data.dirs.join(' · ')])
+
+      const repos = data && Array.isArray(data.repos) ? data.repos : []
+      const children = data && Array.isArray(data.children) ? data.children : []
+      const kindLabel = data ? ({ repo: t('单仓库'), 'multi-repo': t('多仓库'), plain: t('普通目录') })[data.kind] || t('自动生成的摘要') : t('自动生成的摘要')
+      const renderRepo = (repo, index) => {
+        const details = [
+          repo.stack,
+          repo.role,
+          ...(Array.isArray(repo.commands) ? repo.commands : []),
+        ].filter(Boolean)
+        return h('div', {
+          className: 'rd-set-row',
+          key: repo.name || index,
+          style: { alignItems: 'flex-start', borderBottom: '1px solid var(--dsw-alias-border-l1,rgba(15,23,42,.06))' },
+        },
+          h('div', { className: 'rd-set-textcol', style: { minWidth: 0 } },
+            h('span', { className: 'rd-set-label' }, repo.name || t('代码仓库')),
+            details.length > 0
+              ? h('span', { className: 'rd-set-desc', style: { whiteSpace: 'normal', overflowWrap: 'anywhere' } }, details.join(' · '))
+              : h('span', { className: 'rd-set-desc' }, t('未识别技术栈或运行命令'))),
+          repo.remote
+            ? h('span', { className: 'rd-set-desc', title: repo.remote, style: { maxWidth: '42%', textAlign: 'right', overflowWrap: 'anywhere' } }, repo.remote)
+            : null,
+        )
+      }
+      const renderChild = (child, index) => {
+        const details = [child.vcs ? child.vcs.toUpperCase() : '', child.stack].filter(Boolean)
+        return h('div', {
+          className: 'rd-set-row',
+          key: child.name || index,
+          style: { alignItems: 'flex-start', borderBottom: '1px solid var(--dsw-alias-border-l1,rgba(15,23,42,.06))' },
+        },
+          h('span', { className: 'rd-set-label' }, child.name || t('目录')),
+          h('span', { className: 'rd-set-desc', style: { textAlign: 'right' } }, details.join(' · ') || '—'),
+        )
+      }
+
+      return h('div', { className: 'rd-set-group', style: { gap: 4 } },
+        h('div', { className: 'rd-set-row' },
+          h('div', { className: 'rd-set-textcol' },
+            h('span', { className: 'rd-set-label' }, title),
+            h('span', { className: 'rd-set-desc' }, kindLabel)),
+          h('span', { className: 'rd-set-desc' }, brief && brief.generatedAt ? new Date(brief.generatedAt).toLocaleString() : t('尚未生成'))),
+        rows.length > 0
+          ? rows.map(([label, value]) => h('div', { className: 'rd-set-row', key: label, style: { minHeight: 30, alignItems: 'flex-start' } },
+              h('span', { className: 'rd-set-desc' }, label),
+              h('span', { className: 'rd-set-value', style: { maxWidth: '75%', whiteSpace: 'normal', overflowWrap: 'anywhere', textAlign: 'right' } }, value)))
+          : null,
+        repos.length > 0
+          ? h('div', { className: 'rd-set-group', style: { gap: 0, marginTop: 6 } },
+              h('div', { className: 'rd-set-row' },
+                h('span', { className: 'rd-set-label' }, t('代码仓库')),
+                h('span', { className: 'rd-set-desc' }, t('{n} 个', { n: Number(data.totalRepos) || repos.length }))),
+              repos.slice(0, 12).map(renderRepo),
+              Number(data.totalRepos) > repos.length
+                ? h('div', { className: 'rd-set-desc', style: { padding: '7px 0' } }, t('还有 {n} 个仓库未列出', { n: Number(data.totalRepos) - repos.length }))
+                : null)
+          : null,
+        children.length > 0
+          ? h('div', { className: 'rd-set-group', style: { gap: 0, marginTop: 6 } },
+              h('div', { className: 'rd-set-label', style: { padding: '6px 0' } }, t('目录与组件')),
+              children.slice(0, 10).map(renderChild))
+          : null,
+        data && data.readme
+          ? h('details', { style: { marginTop: 8, borderTop: '1px solid var(--dsw-alias-border-l1,rgba(15,23,42,.06))', paddingTop: 8 } },
+              h('summary', { className: 'rd-set-desc', style: { cursor: 'pointer' } }, t('项目说明')),
+              h('div', { className: 'rd-set-desc', style: { marginTop: 8, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', lineHeight: 1.65 } }, data.readme))
+          : null,
+        data
+          ? h('details', { style: { marginTop: 8, borderTop: '1px solid var(--dsw-alias-border-l1,rgba(15,23,42,.06))', paddingTop: 8 } },
+              h('summary', { className: 'rd-set-desc', style: { cursor: 'pointer' } }, t('查看原始 JSON 数据')),
+              h('pre', {
+                style: {
+                  whiteSpace: 'pre-wrap',
+                  overflowWrap: 'anywhere',
+                  maxHeight: 280,
+                  overflow: 'auto',
+                  margin: '8px 0 0',
+                  padding: 9,
+                  borderRadius: 7,
+                  background: 'var(--dsw-alias-bg-layer-2,rgba(15,23,42,.035))',
+                  color: 'var(--dsw-alias-label-secondary,#5f6672)',
+                  font: '10px/1.55 var(--rd-term-font,ui-monospace,Consolas,monospace)',
+                },
+              }, JSON.stringify(data, null, 2)))
+          : null,
+        !data || (rows.length === 0 && repos.length === 0 && children.length === 0 && !data.readme)
+          ? h('div', { className: 'rd-set-desc', style: { padding: '8px 0' } }, t('尚无摘要，启用记忆后可自动生成'))
+          : null,
+      )
+    }
+
+    function MemoryPanel({ host, workspaces = [] }) {
+      const workspacePaths = Array.isArray(workspaces) ? workspaces.map((item) => item.path).filter(Boolean) : []
+      const workspaceKey = workspacePaths.join('\n')
+      const [remotePath, setRemotePath] = React.useState(workspacePaths[0] || '')
+      const [data, setData] = React.useState(null)
+      const [loading, setLoading] = React.useState(false)
+      const [busy, setBusy] = React.useState(false)
+      const [error, setError] = React.useState('')
+      const [editor, setEditor] = React.useState(null)
+      React.useEffect(() => {
+        if (workspacePaths.length > 0 && !workspacePaths.includes(remotePath)) setRemotePath(workspacePaths[0])
+        if (workspacePaths.length === 0 && remotePath !== '') setRemotePath('')
+      }, [workspaceKey])
+      const load = React.useCallback(async () => {
+        if (!host || !host.id) return
+        setLoading(true)
+        setError('')
+        try {
+          const query = '/memory?connectionId=' + encodeURIComponent(host.id) +
+            (remotePath ? '&path=' + encodeURIComponent(remotePath) : '') +
+            workspacePaths.map((path) => '&wp=' + encodeURIComponent(path)).join('')
+          setData(await call(query))
+        } catch (failure) {
+          setError(failure instanceof Error ? failure.message : String(failure))
+        } finally {
+          setLoading(false)
+        }
+      }, [host && host.id, remotePath, workspaceKey])
+      React.useEffect(() => { void load() }, [load])
+      const saveNote = async (scope, note) => {
+        await call('/memory/note', {
+          method: 'POST',
+          body: {
+            ...note,
+            scope,
+            connectionId: host.id,
+            remotePath: scope === 'workspace' ? remotePath : '',
+          },
+        })
+        setEditor(null)
+        await load()
+      }
+      const noteAction = async (scope, action, note) => {
+        await call('/memory/note/' + action, {
+          method: 'POST',
+          body: {
+            id: note.id,
+            scope,
+            connectionId: host.id,
+            remotePath: scope === 'workspace' ? remotePath : '',
+          },
+        })
+        await load()
+      }
+      const setMachineEnabled = async (enabled) => {
+        setBusy(true)
+        setError('')
+        try {
+          await call('/memory/settings', { method: 'POST', body: { machine: { connectionId: host.id, enabled } } })
+          await load()
+          if (enabled) await refreshBrief()
+        } catch (failure) {
+          setError(failure instanceof Error ? failure.message : String(failure))
+        } finally {
+          setBusy(false)
+        }
+      }
+      const refreshBrief = async () => {
+        setBusy(true)
+        setError('')
+        try {
+          const result = await call('/memory/refresh', {
+            method: 'POST',
+            body: { connectionId: host.id, remotePath, workspaces: workspacePaths },
+          })
+          setData(result)
+        } catch (failure) {
+          setError(failure instanceof Error ? failure.message : String(failure))
+        } finally {
+          setBusy(false)
+        }
+      }
+      const machineEnabled = data && data.machineEnabled === true
+      const masterEnabled = data && data.settings && data.settings.enabled === true
+      const machineNotes = data && data.machine ? data.machine.notes || [] : []
+      const workspaceNotes = data && data.workspace ? data.workspace.notes || [] : []
+      return h('div', { className: 'rd-cwrap wide' },
+        h('div', { className: 'rd-chead' },
+          h('div', null,
+            h('div', { className: 'rd-ctitle' }, t('远程记忆')),
+            h('div', { className: 'rd-cmeta' }, host.name, ' · ', t('服务器环境、项目摘要与长期笔记'))),
+          h('button', { className: 'rd-btn', type: 'button', disabled: busy || loading || !masterEnabled || !machineEnabled || host.status !== 'connected', onClick: () => void refreshBrief() }, h(Icon, { name: 'refresh', size: 13 }), t('刷新摘要'))),
+        error ? h('div', { className: 'rd-err' }, error) : null,
+        data ? h('div', { className: 'rd-set-group' },
+          h('div', { className: 'rd-set-row' },
+            h('div', { className: 'rd-set-textcol' },
+              h('span', { className: 'rd-set-label' }, t('工作区')),
+              h('span', { className: 'rd-set-desc' }, t('选择需要查看和记录记忆的项目'))),
+            h('div', { className: 'rd-set-control' },
+              h('select', { value: remotePath, onChange: (event) => setRemotePath(event.target.value) },
+                h('option', { value: '' }, t('仅查看机器记忆')),
+                ...workspaces.map((item) => h('option', { key: item.path, value: item.path }, item.title || item.folder || item.path)))),
+          ),
+          !masterEnabled
+            ? h('div', { className: 'rd-inline-note' }, t('远程记忆的全局开关尚未开启，请先在远端工作台设置中启用。'))
+            : h('div', { className: 'rd-set-row' },
+                h('div', { className: 'rd-set-textcol' },
+                  h('span', { className: 'rd-set-label' }, t('启用此机器的记忆')),
+                  h('span', { className: 'rd-set-desc' }, t('开启后，Agent 会读取这台机器及所选工作区的记忆'))),
+                h('div', { className: 'rd-set-control' },
+                  h('input', { type: 'checkbox', checked: machineEnabled, disabled: busy, onChange: (event) => void setMachineEnabled(event.target.checked) })),
+              ),
+          masterEnabled && machineEnabled
+            ? h(React.Fragment, null,
+                h('div', { className: 'rd-set-grid', style: { display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 12 } },
+                  h(MemoryBriefCard, { title: t('服务器环境'), brief: data.machine && data.machine.brief }),
+                  remotePath ? h(MemoryBriefCard, { title: t('工作区摘要'), brief: data.workspace && data.workspace.brief }) : null),
+                h('div', { className: 'rd-set-group' },
+                  h('div', { className: 'rd-set-title' }, t('机器级笔记')),
+                  h('button', { className: 'rd-btn', type: 'button', onClick: () => setEditor({ scope: 'machine', note: null }) }, t('添加机器记忆')),
+                  h(MemoryNotesList, {
+                    notes: machineNotes,
+                    onEdit: (note) => setEditor({ scope: 'machine', note }),
+                    onArchive: (note) => void noteAction('machine', 'archive', note),
+                    onRestore: (note) => void noteAction('machine', 'restore', note),
+                  })),
+                remotePath ? h('div', { className: 'rd-set-group' },
+                  h('div', { className: 'rd-set-title' }, t('工作区笔记')),
+                  h('button', { className: 'rd-btn', type: 'button', onClick: () => setEditor({ scope: 'workspace', note: null }) }, t('添加工作区记忆')),
+                  h(MemoryNotesList, {
+                    notes: workspaceNotes,
+                    onEdit: (note) => setEditor({ scope: 'workspace', note }),
+                    onArchive: (note) => void noteAction('workspace', 'archive', note),
+                    onRestore: (note) => void noteAction('workspace', 'restore', note),
+                  })) : null,
+                h('details', { className: 'rd-set-group' },
+                  h('summary', { className: 'rd-set-title', style: { cursor: 'pointer' } }, t('当前会话的记忆注入预览 · {bytes} / {limit} bytes', {
+                    bytes: data.preview ? data.preview.bytes : 0,
+                    limit: data.preview ? data.preview.limit : 0,
+                  })),
+                  h('pre', { className: 'rd-set-desc', style: { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: 260, overflow: 'auto' } }, data.preview && data.preview.text ? data.preview.text : t('当前没有可注入的记忆内容'))),
+              )
+            : null,
+          editor ? h(MemoryNoteEditor, {
+            note: editor.note,
+            onCancel: () => setEditor(null),
+            onSave: (note) => saveNote(editor.scope, note),
+          }) : null,
+        ) : loading ? h('div', { className: 'rd-empty' }, t('正在读取记忆…')) : null,
+      )
+    }
+
     function RemoteDeckSettings() {
       const dshAppearance = useDshAppearance()
       const snapshot = useSettingsSnapshot()
@@ -4569,6 +5991,8 @@ window.__ModuleLoader__.load({
             uiLangCopy('hint'),
           ),
         ),
+        h(DownloadSettingsPanel),
+        h(MemorySettingsPanel),
         h('div', { className: 'rd-set-foot' },
           h('button', { className: 'rd-set-textbtn', type: 'button', onClick: reset }, t('恢复默认')),
         ),
@@ -4596,14 +6020,19 @@ window.__ModuleLoader__.load({
 
       if (!ready) {
         return h('div', { className: 'rd-console' },
-          h('div', { className: 'rd-ctop' }, h('span', { className: 't' }, t('远程开发'))),
+          h('div', { className: 'rd-ctop' },
+            h('button', { className: 'rd-btn', type: 'button', onClick: returnToConversation, title: t('返回对话') }, h(Icon, { name: 'arrowleft', size: 13 }), t('返回对话')),
+            h('span', { className: 't' }, t('远程工作台'))),
           h('div', { style: { padding: 26 } }, h('div', { className: 'rd-empty' }, t('正在加载远程连接…'))),
         )
       }
 
       if (connections.length === 0) {
         return h('div', { className: 'rd-console' },
-          h('div', { className: 'rd-ctop' }, h('span', { className: 't' }, t('远程开发')), h('span', { className: 's' }, t('SSH 工作区'))),
+          h('div', { className: 'rd-ctop' },
+            h('button', { className: 'rd-btn', type: 'button', onClick: returnToConversation, title: t('返回对话') }, h(Icon, { name: 'arrowleft', size: 13 }), t('返回对话')),
+            h('span', { className: 't' }, t('远程工作台')),
+            h('span', { className: 's' }, t('SSH 工作区'))),
           h('div', { style: { padding: 26 } },
             h('div', { className: 'rd-empty' },
               h('div', { style: { fontSize: 13, color: 'inherit', marginBottom: 4 } }, t('还没有连接任何机器')),
@@ -4687,7 +6116,8 @@ window.__ModuleLoader__.load({
 
       return h('div', { className: 'rd-console', 'data-tab': tab },
         h('div', { className: 'rd-ctop' },
-          h('div', { className: 'ctext' }, h('span', { className: 't' }, t('远程开发'))),
+          h('button', { className: 'rd-btn', type: 'button', onClick: returnToConversation, title: t('返回对话') }, h(Icon, { name: 'arrowleft', size: 13 }), t('返回对话')),
+          h('div', { className: 'ctext' }, h('span', { className: 't' }, t('远程工作台'))),
           h('div', { className: 'r' },
             h('button', { className: 'rd-btn', disabled: busy !== '', onClick: () => void refresh() }, h(Icon, { name: 'refresh', size: 13 }), t('刷新')),
             h('button', { className: 'rd-btn primary', onClick: () => openHostDialog() },
@@ -4703,13 +6133,13 @@ window.__ModuleLoader__.load({
             // Quiet build stamp; with no version to name, show nothing at all.
             state && state.build
               ? h('div', { className: 'railfoot2' },
-                h('div', null, t("远程开发 {version}", { version: (state.build) })))
+                h('div', null, t("远程工作台 {version}", { version: (state.build) })))
               : null,
           ),
           h('section', { className: 'rd-cpane' + (tab === 'terminal' ? ' term' : '') },
             h('div', { className: 'rd-tabrow' },
               h('div', { className: 'rd-tabs' },
-                [['overview', t('概览')], ['terminal', t('终端')], ['files', t('文件')], ['ports', t('端口转发')]].map(([id, label]) => h('button', {
+                [['overview', t('概览')], ['memory', t('记忆')], ['terminal', t('终端')], ['files', t('文件')], ['ports', t('端口转发')]].map(([id, label]) => h('button', {
                   key: id,
                   className: 'rd-tab' + (tab === id ? ' on' : ''),
                   onClick: () => { store.consoleTab = id; emit() },
@@ -4727,8 +6157,10 @@ window.__ModuleLoader__.load({
             ),
             tab === 'overview'
               ? null
-              : host.status !== 'connected'
-                ? h('div', { className: 'rd-cwrap' + (tab === 'terminal' ? ' full' : ''), style: tab === 'terminal' ? { maxWidth: 'none' } : null },
+              : tab === 'memory'
+                ? h(MemoryPanel, { host, workspaces: hostWorkspaces })
+                : host.status !== 'connected'
+                  ? h('div', { className: 'rd-cwrap' + (tab === 'terminal' ? ' full' : ''), style: tab === 'terminal' ? { maxWidth: 'none' } : null },
                   h('div', { className: 'rd-inline-note' },
                     h('span', { className: 'rd-inline-icon' }, h(Icon, { name: 'server', size: 18 })),
                     h('div', { className: 'rd-inline-text' },
@@ -4748,11 +6180,11 @@ window.__ModuleLoader__.load({
                         onClick: () => act('connect'),
                       }, h(Icon, { name: 'bolt', size: 13 }), host.status === 'error' ? t('重连') : t('连接')),
                   ))
-                : tab === 'terminal'
-                  ? h(TerminalPanel, { host })
-                  : tab === 'files'
-                    ? h('div', { className: 'rd-cwrap wide' }, h(FilePanel, { host }))
-                    : h('div', { className: 'rd-cwrap' }, h(PortsPanel, { host })),
+                  : tab === 'terminal'
+                    ? h(TerminalPanel, { host })
+                    : tab === 'files'
+                      ? h('div', { className: 'rd-cwrap wide' }, h(FilePanel, { host }))
+                      : h('div', { className: 'rd-cwrap' }, h(PortsPanel, { host })),
             h('div', { className: 'rd-cwrap', style: { display: tab === 'overview' ? 'block' : 'none' } },
             h('div', { className: 'rd-chead' },
               h('span', { className: 'rd-cavatar', style: { background: color } }, h(Icon, { name: 'server', size: 24 })),
@@ -4896,6 +6328,15 @@ window.__ModuleLoader__.load({
       }
     }
 
+    function returnToConversation() {
+      try {
+        const layout = ctxRef ? ctxRef.get('layout') : undefined
+        if (layout && typeof layout.selectPanel === 'function') layout.selectPanel(null)
+      } catch {
+        /* layout is optional */
+      }
+    }
+
     function openConsole(hostId, tabId) {
       if (hostId) store.consoleHost = hostId
       if (tabId) store.consoleTab = tabId
@@ -5034,12 +6475,8 @@ window.__ModuleLoader__.load({
       const download = () => {
         const href = downloadUrlFor(remote.connectionId, target)
         if (href.length === 0) return
-        const anchor = document.createElement('a')
-        anchor.href = href
-        anchor.download = target.split('/').pop() || 'download'
-        document.body.appendChild(anchor)
-        anchor.click()
-        anchor.remove()
+        const name = target.replace(/\\\\/g, '/').split('/').filter(Boolean).pop() || 'download'
+        void startDownload({ url: href, name, source: isLocalAbsolute(target) ? '本地文件' : '远程文件' })
       }
       return h('button', {
         type: 'button',
@@ -5058,13 +6495,10 @@ window.__ModuleLoader__.load({
       const info = boot()
       if (info === null) return null
       const download = () => {
-        const href = apiBase() + '/connections/' + encodeURIComponent(remote.connectionId) + '/download?path=' + encodeURIComponent(target) + '&token=' + encodeURIComponent(info.token)
-        const anchor = document.createElement('a')
-        anchor.href = href
-        anchor.download = target.split('/').filter(Boolean).pop() || 'download'
-        document.body.appendChild(anchor)
-        anchor.click()
-        anchor.remove()
+        const href = downloadUrlFor(remote.connectionId, target)
+        if (href.length === 0) return
+        const name = target.split('/').filter(Boolean).pop() || 'download'
+        void startDownload({ url: href, name, source: '远程文件' })
       }
       return h('button', {
         type: 'button',
@@ -5102,12 +6536,8 @@ window.__ModuleLoader__.load({
         if (info === null) return
         const href = downloadUrlFor(remote.connectionId, target)
         if (href.length === 0) return
-        const anchorEl = document.createElement('a')
-        anchorEl.href = href
-        anchorEl.download = target.split('/').pop() || 'download'
-        document.body.appendChild(anchorEl)
-        anchorEl.click()
-        anchorEl.remove()
+        const name = target.replace(/\\\\/g, '/').split('/').filter(Boolean).pop() || 'download'
+        void startDownload({ url: href, name, source: isLocalAbsolute(target) ? '本地文件' : '会话文件' })
       }
       return h('span', { ref: wrapRef, className: 'rd-dl-wrap' },
         h('button', {
@@ -5210,8 +6640,24 @@ window.__ModuleLoader__.load({
       anchor.remove()
     }
 
+    async function saveDownload(url, name) {
+      const bridge = globalThis.dshDesktop && globalThis.dshDesktop.fileActions
+      if (bridge && typeof bridge.save === 'function') {
+        const result = await bridge.save({ url, mode: 'saveAs', name })
+        if (result && result.status === 'cancelled') return { status: 'cancelled' }
+        if (result && result.status === 'saved') return { status: 'saved', path: result.path || result.filePath || '' }
+        if (result && result.error) throw new Error(String(result.error))
+        if (result && result.status === 'requested') return { status: 'requested' }
+        return { status: 'requested' }
+      }
+      startAnchorDownload(url, name)
+      return { status: 'requested' }
+    }
+
+
+
     function baseNameOf(value) {
-      const parts = String(value || '').split('/').filter(Boolean)
+      const parts = String(value || '').replace(/\\\\/g, '/').split('/').filter(Boolean)
       return parts.length > 0 ? parts[parts.length - 1] : ''
     }
 
@@ -5227,9 +6673,7 @@ window.__ModuleLoader__.load({
       const file = (typeof name === 'string' && name.length > 0 ? name : baseNameOf(paths[0]) || 'download') + '.tar.gz'
       const query = paths.map((row) => 'path=' + encodeURIComponent(row)).join('&')
       const url = apiBase() + '/connections/' + encodeURIComponent(connectionId) + '/archive?' + query + '&token=' + encodeURIComponent(info.token)
-      const tasks = options === undefined || options === null ? undefined : options.tasks
-      if (tasks !== undefined && tasks !== null) tasks.download(url, file, dir)
-      else startAnchorDownload(url, file)
+      void startDownload({ url, name: file, source: '目录打包' })
       return true
     }
 
@@ -5239,9 +6683,7 @@ window.__ModuleLoader__.load({
       if (info === null) return false
       const file = typeof name === 'string' && name.length > 0 ? name : baseNameOf(path)
       const url = apiBase() + '/connections/' + encodeURIComponent(connectionId) + '/download?path=' + encodeURIComponent(path) + '&token=' + encodeURIComponent(info.token)
-      const tasks = options === undefined || options === null ? undefined : options.tasks
-      if (tasks !== undefined && tasks !== null) tasks.download(url, file, path)
-      else startAnchorDownload(url, file)
+      void startDownload({ url, name: file, source: '远程文件' })
       return true
     }
 
@@ -7323,6 +8765,8 @@ window.__ModuleLoader__.load({
       const stateWorkspaces = (store.state && store.state.workspaces) || []
       const [path, setPath] = React.useState('')
       const [entries, setEntries] = React.useState([])
+      const [page, setPage] = React.useState({ total: 0, offset: 0, limit: 500, hasMore: false })
+      const [loadingMore, setLoadingMore] = React.useState(false)
       const [loading, setLoading] = React.useState(false)
       const [error, setError] = React.useState('')
       const [selection, setSelection] = React.useState([])
@@ -7349,20 +8793,30 @@ window.__ModuleLoader__.load({
       const archive = useArchiveDownload(tasks)
       useContextMenuDismiss(menu !== null, closeMenu, menuRef)
 
-      const load = React.useCallback(async (dir) => {
+      const load = React.useCallback(async (dir, offset = 0, append = false) => {
         if (connectionId === '') return
-        setLoading(true)
+        if (append) setLoadingMore(true)
+        else setLoading(true)
         setError('')
         try {
-          const data = await call('/connections/' + encodeURIComponent(connectionId) + '/files?path=' + encodeURIComponent(dir))
+          const data = await call('/connections/' + encodeURIComponent(connectionId) + '/files?path=' + encodeURIComponent(dir) + '&offset=' + offset + '&limit=500')
           setPath(typeof data.path === 'string' ? data.path : dir)
-          setEntries(Array.isArray(data.entries) ? data.entries : [])
-          setSelection([])
-          setAnchor('')
+          setPage({
+            total: Number(data.total) || 0,
+            offset: Number(data.offset) || offset,
+            limit: Number(data.limit) || 500,
+            hasMore: data.hasMore === true,
+          })
+          setEntries((previous) => append ? [...previous, ...(Array.isArray(data.entries) ? data.entries : [])] : (Array.isArray(data.entries) ? data.entries : []))
+          if (!append) {
+            setSelection([])
+            setAnchor('')
+          }
         } catch (failure) {
           setError(failure instanceof Error ? failure.message : String(failure))
         } finally {
           setLoading(false)
+          setLoadingMore(false)
         }
       }, [connectionId])
 
@@ -7380,6 +8834,7 @@ window.__ModuleLoader__.load({
         setPath('')
         setEntries([])
         setError('')
+        setPage({ total: 0, offset: 0, limit: 500, hasMore: false })
         if (connectionId === '') return
         if (requestedPath !== '') {
           void load(requestedPath)
@@ -7412,6 +8867,10 @@ window.__ModuleLoader__.load({
       }
 
       const currentDir = path || rootPath
+      const loadMore = () => {
+        if (page.hasMore !== true || loadingMore || loading) return
+        void load(currentDir, Number(page.offset) + Number(page.limit), true)
+      }
       const host = ((store.state && store.state.connections) || []).find((row) => row.id === connectionId)
       const status = host ? host.status : 'disconnected'
       const segments = currentDir.split('/').filter(Boolean)
@@ -7691,18 +9150,10 @@ window.__ModuleLoader__.load({
         if (list.length === 0) return
         void runTransfer(list, entry.path, true, false)
       }
-      const saveLocalEntry = async (entry) => {
-        const id = tasks.begin('download', entry.name, entry.path, 0)
-        try {
-          const result = await call('/connections/' + encodeURIComponent(connectionId) + '/save-local', { method: 'POST', body: { path: entry.path } })
-          tasks.done(id)
-          pushNotice(t("已保存到 {path}", { path: (result.localPath) }), '')
-          await call('/connections/' + encodeURIComponent(connectionId) + '/reveal', { method: 'POST', body: { localPath: result.localPath } }).catch(() => {})
-        } catch (failure) {
-          const message = failure instanceof Error ? failure.message : String(failure)
-          tasks.fail(id, message)
-          pushToast(failure)
-        }
+      const saveLocalEntry = (entry) => {
+        const href = downloadUrlFor(connectionId, entry.path)
+        if (href.length === 0) return
+        void startDownload({ url: href, name: entry.name, source: '远程文件' })
       }
       const onListKeyDown = (event) => {
         const target = event === undefined || event === null ? null : event.target
@@ -8147,6 +9598,12 @@ window.__ModuleLoader__.load({
                   ))),
         ),
         uploadResumeNotice(upload),
+        page.hasMore === true
+          ? h('div', { style: { display: 'flex', justifyContent: 'center', padding: '10px 0' } },
+            h('button', { className: 'rd-btn sm', type: 'button', disabled: loadingMore, onClick: loadMore },
+              loadingMore ? t('加载中…') : t('加载更多（已显示 {shown}/{total}）', { shown: entries.length, total: page.total })))
+          : null,
+
         tasks.tasks.length > 0 ? h('div', { className: 'rd-rf-tasks' },
           tasks.tasks.map((task) => h('div', { key: task.id, className: 'rd-rf-task', 'data-state': task.status },
             h('span', { className: 'rd-rf-taskicon' }, h(Icon, { name: taskIconName(task.kind), size: 12 })),
@@ -8276,20 +9733,22 @@ window.__ModuleLoader__.load({
           lastDraftRef.current = null
         }
       }, [sessionId, remote, promptError, errorText])
-      try {
-        window.__RD_RECOVERY_DEBUG__ = {
-          sessionId,
-          hasSession: session !== null,
-          pending: pending.length,
-          inputKeys: input === null ? null : Object.keys(input),
-          draftType: input === null ? null : typeof input.draft,
-          attachmentIds: input && Array.isArray(input.attachmentIds) ? input.attachmentIds.length : null,
-          remoteFound: remote !== null,
-          cwd: session && typeof session.cwd === 'string' ? session.cwd.slice(-70) : null,
-          error: errorText,
-          active: recovery !== null,
-        }
-      } catch { /* debug only */ }
+      if (boot()?.debug === true) {
+        try {
+          window.__RD_RECOVERY_DEBUG__ = {
+            sessionId,
+            hasSession: session !== null,
+            pending: pending.length,
+            inputKeys: input === null ? null : Object.keys(input),
+            draftType: input === null ? null : typeof input.draft,
+            attachmentIds: input && Array.isArray(input.attachmentIds) ? input.attachmentIds.length : null,
+            remoteFound: remote !== null,
+            cwd: session && typeof session.cwd === 'string' ? session.cwd.slice(-70) : null,
+            error: errorText,
+            active: recovery !== null,
+          }
+        } catch { /* debug only */ }
+      }
       if (!remote || !recovery) return null
       const attachmentCount = (recovery.attachments || []).length
       return h('div', { className: 'rd-recover' },
@@ -8442,7 +9901,7 @@ window.__ModuleLoader__.load({
               ))),
             h('div', { className: 'rd-hmenu-footrow' },
               h('button', { className: 'rd-hmenu-foot', onClick: () => { setMenu(null); openConsole(remote.connectionId) } },
-                h(Icon, { name: 'server', size: 13 }), t('远程开发管理')),
+                h(Icon, { name: 'server', size: 13 }), t('远程工作台管理')),
               h('button', {
                 className: 'rd-hmenu-foot',
                 title: t('在这台远端主机上打开终端（远端 PTY）'),
@@ -8464,17 +9923,18 @@ window.__ModuleLoader__.load({
       }
       ctxRef = ctx
       ensureStyle()
-      try {
-        // Development affordances for the screenshot harness; removed in v0.9.0.
-        window.__RD_STORE__ = store
-        window.__RD_OPEN_SESSION__ = (id) => {
-          const ui = ctx.get('uiWorkspace')
-          if (ui) ui.openSession(id)
+      if (boot()?.debug === true) {
+        try {
+          window.__RD_STORE__ = store
+          window.__RD_OPEN_SESSION__ = (id) => {
+            const ui = ctx.get('uiWorkspace')
+            if (ui) ui.openSession(id)
+          }
+          window.__RD_OPEN_CONSOLE__ = () => openConsole()
+          window.__RD_CTX__ = ctx
+        } catch {
+          /* not a page context */
         }
-        window.__RD_OPEN_CONSOLE__ = () => openConsole()
-        window.__RD_CTX__ = ctx
-      } catch {
-        /* not a page context */
       }
 
       const start = () => {
@@ -8493,6 +9953,11 @@ window.__ModuleLoader__.load({
         }
         syncTheme()
         const themeTimer = setInterval(syncTheme, 1500)
+        const refreshVisible = () => {
+          if (document.visibilityState !== 'hidden') void refresh()
+        }
+        window.addEventListener('focus', refreshVisible)
+        document.addEventListener('visibilitychange', refreshVisible)
         let unsubWorkspaces = null
         let unsubSessions = null
         const bind = () => {
@@ -8526,6 +9991,8 @@ window.__ModuleLoader__.load({
           clearInterval(bindTimer)
           clearInterval(retry)
           clearInterval(themeTimer)
+          window.removeEventListener('focus', refreshVisible)
+          document.removeEventListener('visibilitychange', refreshVisible)
           if (unsubWorkspaces !== null) unsubWorkspaces()
           if (unsubSessions !== null) unsubSessions()
         }
@@ -8548,9 +10015,6 @@ window.__ModuleLoader__.load({
       ))
       offs.push(ctx.slots.inject('conversation.session.header.utilities', () =>
         ctx.slots.register({ name: 'conversation.session.header.utilities', id: 'remote-deck-pill', order: -20 }, HeaderPill),
-      ))
-      offs.push(ctx.slots.inject('sidebar.panellist', () =>
-        ctx.slots.register({ name: 'sidebar.panellist', id: 'remote-deck', order: 5, label: t('远程开发') }, ConsoleIcon),
       ))
       offs.push(ctx.slots.inject('deliverables.file.actions', () =>
         ctx.slots.register({ name: 'deliverables.file.actions', id: 'remote-deck-download', order: 20 }, DeliverableDownloadAction),

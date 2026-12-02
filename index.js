@@ -25,6 +25,8 @@ import { Routing } from './lib/routing.js'
 import { readSshConfig } from './lib/ssh-config.js'
 import { TerminalManager } from './lib/terminal.js'
 import { portForwardToolSpec } from './lib/tool-forward.js'
+import { MemoryService } from './lib/memory/index.js'
+
 import { errorText } from './lib/util.js'
 import { renderBashResult, renderPromoted, resolveWorkdir } from './lib/bash-result.js'
 
@@ -37,7 +39,7 @@ const DATA_DIR = join(DSH_HOME, 'remote-deck')
 const LEGACY_DIR = join(DSH_HOME, 'remote-ssh')
 const WORKSPACE_ROOT = join(DATA_DIR, 'workspaces')
 const LEGACY_WORKSPACE_ROOT = join(LEGACY_DIR, 'workspaces')
-const BUILD = '1.46.1'
+const BUILD = '1.47.0'
 const diagnostics = { pid: process.pid, ssh2: 'pending', ssh2Error: '', checkedAt: 0 }
 void ssh2SelfTest().then((result) => {
   diagnostics.ssh2 = result.ok ? 'ok' : 'failed'
@@ -136,6 +138,22 @@ export function apply(ctx) {
     ensureConnected,
     getRegistry: () => ctx.get('workspaceRegistry'),
   })
+
+  const connectHost = async (id) => {
+    const host = hostFor(id)
+    if (host === undefined) throw new Error('Connection not found.')
+    await host.ensure(secrets)
+    return host
+  }
+  const memory = new MemoryService({
+    ctx,
+    dataDir: DATA_DIR,
+    routing,
+    hostFor,
+    connectHost,
+    connectionName: (id) => store.get(id)?.name || id,
+  })
+  memory.install(ctx.workingDirectory)
 
   const forwards = new ForwardManager({ hostFor, secrets, dataDir: DATA_DIR, onLog: debug })
   const terminals = new TerminalManager({ hostFor, secrets, onLog: debug })
@@ -611,6 +629,8 @@ export function apply(ctx) {
     terminals,
     forwards,
     assetDir: ASSET_DIR,
+    memory,
+
     assetDirs: [{ dir: CODEMIRROR_DIR, files: CODEMIRROR_ASSET_FILES }],
   })
   server.on('error', (error) => {
@@ -643,6 +663,8 @@ export function apply(ctx) {
           token,
           build: BUILD,
           dataDir: DATA_DIR,
+          workspaceStatus: process.env.DSH_REMOTE_DECK_WORKSPACE_STATUS !== '0',
+          debug: process.env.DSH_REMOTE_DECK_DEBUG === '1',
         },
       })
     })

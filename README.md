@@ -47,7 +47,9 @@ addresses and paths are demo data (`dev-box`, `203.0.113.10`, `/srv/demo-app`).
 | Sidebar terminal | In a Remote Deck workspace the right-sidebar terminal opens a remote PTY on the SSH host (`bash -l`) instead of a local shell |
 | Monitoring | The header pill shows CPU, memory and the free space of the session path's filesystem, raises an alert icon past a threshold, and keeps the refresh interval, per-metric switches and thresholds in settings |
 | Transfers | Download a remote folder as a streamed `tar.gz` (symlinks skipped, never followed through a loop or a mount) or upload files into the displayed folder over SFTP. A pre-flight scan reports files, bytes and unreadable entries first; upload failures offer 跳过 / 跳过该目录 / 停止; both directions are capped by a size guard |
-| Header pill | Click it for a dropdown: the machine's port forwards with open / copy / stop per row, plus a button into the remote console |
+| Download manager | Local and remote downloads share progress, speed, ETA, cancellation and history, with native save dialogs and a fixed destination option |
+| Remote Memory | Optional plugin-, machine- and workspace-level notes; automatic environment/project summaries can be injected into remote Agent sessions |
+| Header pill | Inspect the current host and its forwards; the bottom SSH chip opens the quick panel, then Remote console opens the unified console |
 | ProxyJump | Reach a machine through one or more jump hosts: `[user@]host[:port]`, comma-separated for a chain. A hop reuses the configured connection it names, otherwise the target's own key |
 | Workspaces | Browse remote folders with breadcrumbs, filters and keyboard navigation; add one as a DSH workspace; custom sidebar name; remove locally without touching the remote directory |
 | Sessions | Remote sessions get a header pill, a colour-coded sidebar badge and a hover line; local sessions are unchanged |
@@ -108,8 +110,7 @@ cd dsh-remote-deck
 powershell -ExecutionPolicy Bypass -File .\install.ps1 -Profile desktop
 ```
 
-Restart DSH (or press `Ctrl+R`) after installing; the SSH chip appears at the bottom of the
-sidebar and **远程开发** appears in the sidebar navigation.
+Restart DSH (or press `Ctrl+R`) after installing; the SSH chip appears at the bottom of the sidebar. Open the quick panel from that chip, then choose **远程控制台** to enter the console.
 
 The plugin has **no npm dependencies**: `ssh2` and its small dependency tree are vendored under
 `vendor/node_modules`, and the terminal assets under `vendor/xterm`. Installation therefore never

@@ -8,7 +8,7 @@
 | 内容 | 位置 |
 | --- | --- |
 | 源码 | `<repo>` |
-| 插件数据（连接、stub、转发） | `<DSH_HOME>\remote-deck` |
+| 插件数据（连接、stub、转发、远程记忆） | `<DSH_HOME>\remote-deck`（记忆在 `memory/`） |
 | 旧插件数据（只读复用） | `<DSH_HOME>\remote-ssh` |
 | 测试 profile | `<DSH_HOME>\profiles\deckcheck` |
 | 桌面 profile | `<DSH_HOME>\profiles\desktop`（当前仍是旧插件） |
@@ -56,7 +56,8 @@
 
 ## 4. 调试
 
-- `DSH_REMOTE_DECK_DEBUG=1`：host 打印 API 端口、token、连接与转发日志。
+- `DSH_REMOTE_DECK_DEBUG=1`：开放页面调试挂载，并打印 Host 诊断日志。
+- `DSH_REMOTE_DECK_WORKSPACE_STATUS=0`：关闭工作区连接状态点。
 - `install.ps1 -Doctor -Profile <name>`：检查 bundle 状态、版本/BUILD、连接/工作区/转发数量。
 - 页面报错：验收脚本会输出 `page errors`；也可在 DSH 开发者工具里看 console。
 - 连接失败：控制台顶部会显示原始错误；`-Doctor` 看数据目录是否正常。
@@ -75,12 +76,11 @@
 
 ## 6. 扩展指引
 
-- **客户端插槽**：`sidebar.footer.action`（胶囊）、`sidebar.panellist` + `main`（控制台）、
-  `sidebar.session.row.leading`、`sidebar.session.row.hover`、`conversation.session.header.utilities`。
+- **客户端插槽**：`sidebar.footer.action`（SSH 胶囊，打开快速面板）、`main`（控制台，通过 `layout.selectPanel('remote-deck')` 打开），以及 `sidebar.session.row.leading`、`sidebar.session.row.hover`、`conversation.session.header.utilities`。
+- **工作区状态点**：映射和兼容性约束见 [WORKSPACE-STATUS.md](WORKSPACE-STATUS.md)；它只绘制在 DSH 工作区行上，不注册独立导航入口。
 - **Host 侧新增能力**：在 `lib/` 下加模块（如 terminal.js、forwards.js），在 `index.js` 组装，
   在 `lib/api.js` 加回环路由；客户端通过 `call()` 访问。
-- **数据模型**：连接在 `connections.json`（含颜色/自动连接），工作区是带 `.dsh-remote.json`
-  的 stub，转发在 `forwards.json`。
+- **数据模型**：连接在 `connections.json`（含颜色/自动连接），工作区是带 `.dsh-remote.json` 的 stub，转发在 `forwards.json`；远程记忆的设置、笔记和摘要位于 `memory/`。下载历史和固定目录授权由浏览器本地存储管理。
 - **终端资源**：`vendor/xterm` 由 host 在 `/assets/*` 提供，新增资源时同步更新 `api.js` 白名单与
   `check-manifest`。
 - **内置依赖**：`vendor/node_modules` 只放运行必需的最小文件；升级 ssh2 时保留其 LICENSE。

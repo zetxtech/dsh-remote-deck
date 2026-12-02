@@ -28,7 +28,7 @@
 | `@rjfan/dsh-presence` | 1248 下载 | 透明工作区 | 一条常驻连接 + 通道池；会话作用域（本地/远程显式）；@ 补全远端文件；端口转发自动恢复；可恢复删除；后台任务持久化 |
 | `@goodandready/dsh-remote-workspace` | 857 下载 | 透明工作区 | 连接池、原子写、三向同步、跳板/ProxyCommand、延迟+OS 探测、设置卡片、按环境/标签分组、中央"远程"区域（主机/终端/文件/容器/隧道） |
 | `dsh-remote-development` | 7★ | 透明工作区 | 强调"不额外加模型工具、不加 UI 插件"，只做透明路由 |
-| `dsh-remote-panel-ssh` | 561 下载 | 远端 DSH | `sidebar.panellist` + `main` 区域嵌入式远程界面 |
+| `dsh-remote-panel-ssh` | 561 下载 | 远端 DSH | 旧式 `sidebar.panellist` + `main` 嵌入界面；Remote Deck 现采用底部 SSH 胶囊 → 快速面板 → 主区控制台 |
 | `dsh-ssh-workspace` / `dsh-remote-workspaces` / `dsh-ssh-8` | 1–2★ | 透明工作区/运维面板 | SFTP 文件管理、远程指标、终端侧栏 |
 
 **三种路线**：A 工具型（ssh_exec/put/get，无 UI）；B 透明工作区型（我们这一类）；C 远端 DSH 实例型（多窗口/内嵌）。
@@ -135,7 +135,7 @@
 | 界面 | 插槽 | 说明 |
 |---|---|---|
 | 胶囊 + 快切面板 | `sidebar.footer.action` | 现有入口不变 |
-| 「远程」控制台入口 | `sidebar.panellist` + `main`（key `remote`） | 侧栏图标打开主区页面 |
+| 远程控制台 | `sidebar.footer.action` + `main`（key `remote-deck`） | SSH 胶囊打开快速面板；控制台提供返回对话操作 |
 | 会话行徽标 | `sidebar.session.row.leading` | 提供 `sessionId`，可查所属工作区；本地会话不渲染 |
 | 行悬停补充 | `sidebar.session.row.hover` | 追加远程信息行 |
 | 会话头胶囊 | `conversation.session.header.utilities` | 提供 `sessionId` |

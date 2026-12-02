@@ -1,6 +1,7 @@
 {
   "meta": {
     "title": "远程工作台",
-    "description": "为 DeepSeek Harness 提供 SSH 工作区：连接多台机器、浏览远端目录，并让会话在远端文件系统、命令、搜索、终端与端口转发上运行。"
+    "description": "连接多台 SSH 主机，将远端目录注册为 DSH 工作区；从侧栏底部 SSH 胶囊打开快速面板与控制台，使用远程终端、文件、端口转发、下载管理和可选远程记忆。",
+    "detail": "DETAIL.zh.md"
   }
 }

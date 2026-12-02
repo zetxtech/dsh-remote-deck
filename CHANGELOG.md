@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Use the bottom SSH capsule as the single persistent sidebar entry point; remove the duplicate sidebar navigation item and add a return-to-conversation action in the console.
+- Expand Remote Memory summaries with repository/component details, README excerpts and the stored raw JSON view.
+- Add the Chinese product detail page and document workspace status-dot behavior.
+
 - Host dialog: removed the empty "高级：跳板机、代理命令、主机指纹" placeholder row. Jump host,
   MFA, configurable keepalive and host-key verification from the 1.3 line are not included.
 
