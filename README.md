@@ -48,7 +48,7 @@ addresses and paths are demo data (`dev-box`, `203.0.113.10`, `/srv/demo-app`).
 | Monitoring | The header pill shows CPU, memory and the free space of the session path's filesystem, raises an alert icon past a threshold, and keeps the refresh interval, per-metric switches and thresholds in settings |
 | Transfers | Download a remote folder as a streamed `tar.gz` (symlinks skipped, never followed through a loop or a mount) or upload files into the displayed folder over SFTP. A pre-flight scan reports files, bytes and unreadable entries first; upload failures offer 跳过 / 跳过该目录 / 停止; both directions are capped by a size guard |
 | Download manager | Local and remote downloads share progress, speed, ETA, cancellation and history, with native save dialogs and a fixed destination option |
-| Remote Memory | Optional plugin-, machine- and workspace-level notes; automatic environment/project summaries can be injected into remote Agent sessions |
+| Remote Memory | Optional plugin-, machine- and workspace-level notes; environment and project summaries provide context to remote sessions when enabled |
 | Header pill | Inspect the current host and its forwards; the bottom SSH chip opens the quick panel, then Remote console opens the unified console |
 | ProxyJump | Reach a machine through one or more jump hosts: `[user@]host[:port]`, comma-separated for a chain. A hop reuses the configured connection it names, otherwise the target's own key |
 | Workspaces | Browse remote folders with breadcrumbs, filters and keyboard navigation; add one as a DSH workspace; custom sidebar name; remove locally without touching the remote directory |
@@ -56,31 +56,7 @@ addresses and paths are demo data (`dev-box`, `203.0.113.10`, `/srv/demo-app`).
 | Console | Machine rail, host overview, stats, workspace cards, recent sessions, search, and a remote file browser with download / save-to-local / reveal |
 | Terminal | Remote PTY in a full xterm.js terminal: colours, cursor, full-screen programs, paste and replay buffer |
 | Ports | Automatic discovery of remote listening ports, one-click forwarding, persistence and restore on reconnect |
-| Agent tools | `bash` with `run_in_background` starts remote background jobs, `remote_job` lists, reads and kills them, and `remote_forward` requests and manages loopback port forwards |
 | Theme | Light and dark, driven by DSH theme tokens |
-
-## Agent tools
-
-Three tools connect the model to the remote machine:
-
-| Tool | What it does |
-| --- | --- |
-| `bash` with `run_in_background` | Runs the command detached on the remote host (`setsid`, its own session), streams its output into a per-job file and returns a job id immediately instead of waiting |
-| `remote_job` | `list` running and finished jobs with status, pid and elapsed time; `output` reads what the job printed since a previous offset (`wait: true` follows until it exits); `kill` terminates the whole process group; `forget` drops a finished job and its remote directory |
-| `remote_forward` | `list` the active forwards; `detect` the ports listening on the remote host; `start` a forward from a remote port to `127.0.0.1:<local port>` on the DSH machine; `stop` one by id. A forward remembers its origin: the console marks agent-created ones with an `Agent` badge, and the Session header pill counts the forwards of that session's host |
-
-When the composition carries the DSH job registry (the desktop app does), each remote job is also
-registered there: it appears in the Session header job list with live output and a stop control, sends
-the usual completion notice, and answers the built-in `job_list`, `job_output` and `job_kill` tools.
-Without the registry it stays reachable through `remote_job`.
-
-The header pill shares its row with DSH's own chips (agent team, mode, subagents) and now matches their
-metrics: 28 px high, `var(--dsw-radius-sm)`, 12 px text, neutral colours and the same hover background.
-The connection dot keeps the per-machine colour identity.
-
-Background-job bookkeeping lives inside the DSH process and does **not** survive a DSH restart: the remote
-processes keep running, but the job list starts empty. For a service that must outlive DSH, start it with
-`tmux` or `systemd-run --user` instead.
 
 ## Install
 
@@ -122,8 +98,7 @@ Remote Deck is the successor of `dsh-remote-ssh`.
 
 - On first load it copies connections from `<DSH_HOME>/remote-ssh` and **reuses existing workspace
   stubs in place**, so workspaces and sessions keep their place in the sidebar.
-- The old plugin keeps working until you remove it. Use one profile at a time: both plugins patch
-  `ctx.fs`, so only one of them should be enabled in a profile.
+- The old plugin keeps working until you remove it. Use one profile at a time: both plugins handle remote workspace file access, so only one of them should be enabled in a profile.
 - Cut over in one command (backs up `package.json` first and keeps the old plugin files for
   rollback):
 
@@ -141,56 +116,16 @@ Data stays in `<DSH_HOME>/remote-deck` and survives plugin reinstalls.
 
 ## How it works
 
-```text
-┌────────────────────────────── DSH desktop ──────────────────────────────┐
-│ conversation · sidebar · Remote Deck console                            │
-│        │ ctx.fs / ctx.shell / ripgrep / tools                            │
-│        ▼                                                                │
-│ host half: connection pool, workspace stubs, loopback API               │
-└────────┬────────────────────────────────────────────────────────────────┘
-         │ SSH (ssh2): exec channels · SFTP · PTY · port forwarding
-         ▼
-   remote host: sshd only (Linux / macOS)
-```
-
-A remote workspace is a marked stub directory under `<DSH_HOME>/remote-deck/workspaces`; the
-marker records the connection id and the remote POSIX path. Every path under a marked workspace
-resolves through SFTP; commands run through an exec channel with the remote cwd; ripgrep moves to
-the host; the terminal is one PTY channel; forwarding is one local listener per port.
-
-### Remote bash behaviour
-
-- Every call runs as a DSH background job. The foreground wait defaults to 10 minutes
-  (`DSH_REMOTE_DECK_FOREGROUND_TIMEOUT_MS`); when it expires the command keeps running in the
-  background and the tool returns its job id — it is never killed on timeout. Follow it with the
-  built-in `job_output` / `job_list` tools and stop it with `job_kill`.
-- `run_in_background: true` returns a job id immediately, for servers and long acceptance runs.
-- The remote stdin is closed immediately. Interactive prompts (for example `psql` without
-  `PGPASSWORD`) fail fast with their own error instead of blocking the turn forever.
-- The working directory is strict. Relative paths resolve against the session workspace; a missing
-  directory fails the command instead of silently falling back to the home directory.
-- Output is capped at 4 MiB per stream (`DSH_REMOTE_DECK_MAX_OUTPUT_BYTES`) and marked
-  `[output truncated; …]` when it exceeds the cap.
-- Stopping the tool or calling `job_kill` signals the recorded remote pid (TERM, then KILL).
-  Processes detached with `setsid`/double fork may survive; use `timeout` for those.
+Remote Deck connects to the selected host over SSH and presents a remote folder as a regular DSH
+workspace. File operations, commands, terminal sessions and port forwarding run on that host; no
+additional resident service needs to be installed on the remote machine.
 
 ## Security
 
-- Remote commands run on the SSH host outside the local DSH sandbox/approval layer; the remote
-  account is the execution boundary. Pin the host key with `hostKeyFingerprint` on the connection
-  record and use a restricted account for untrusted repositories.
-- `apply_patch` is not supported on remote workspaces yet; use `edit`/`write`.
-- A remote Session routes POSIX paths to the SSH host and drive/backslash paths (`C:\\...`,
-  `E:\\...`) to the local machine, so remote development can still use local Windows
-  files/resources. Both worlds are intentionally reachable; review remote-sourced content before
-  letting it touch local paths.
-- The loopback API accepts the desktop `dsh-app://app` origin and loopback HTTP(S); every route
-  still requires the per-session token.
-
-- Passwords and key passphrases live in the DSH credential store, never in `connections.json`.
-- The browser half talks to the host over a loopback HTTP server guarded by a per-session token.
-- The terminal and forwarding endpoints are behind the same token.
-- Removing a workspace only unregisters it locally; remote files are never deleted by the plugin.
+- Remote commands run with the permissions of the selected SSH account. Connect to trusted hosts and use a restricted account for untrusted projects.
+- Passwords and key passphrases are kept by DSH's credential manager rather than written in plain text to the plugin configuration.
+- Remote sessions can access both the remote workspace and local DSH files; review remote-sourced content before allowing it to act on local files.
+- Removing a workspace only unregisters it from DSH; it does not delete remote directories or files.
 
 ## Requirements
 
@@ -200,7 +135,7 @@ the host; the terminal is one PTY channel; forwarding is one local listener per 
 
 ## Known limits
 
-- Background-job bookkeeping (`remote_job`) is not persisted across a DSH restart; the remote processes keep running.
+- The background-task list is cleared when DSH restarts; remote processes that have already started continue running.
 - The terminal ships a vendored xterm.js build (colours, cursor, full-screen programs). If the
   asset loader is blocked, the plugin falls back to a plain line renderer.
 - The UI is Chinese-first; English strings land in v1.1.0.
