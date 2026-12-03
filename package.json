@@ -3,7 +3,7 @@
   "version": "1.47.0",
   "private": false,
   "type": "module",
-  "description": "Remote Deck: SSH workspaces for DeepSeek Harness. Connect any number of machines, browse remote folders, and run DSH sessions with the remote filesystem, shell, search, terminal and port forwarding.",
+  "description": "Work on SSH-hosted projects directly from DSH. Read, edit and search remote files, run commands, use remote terminals and port forwarding, and keep project context with optional Remote Memory.",
   "keywords": [
     "dsh",
     "dsh-plugin",
@@ -34,12 +34,16 @@
     "vendor/codemirror/**",
     "vendor/node_modules/**",
     "icon.svg",
+    "docs/design/v2/*.png",
     "README.md",
+    "README.zh-CN.md",
     "DETAIL.zh.md",
+    "DETAIL.en.md",
     "LICENSE"
   ],
   "scripts": {
-    "check": "node --check index.js && node --check client.js && node scripts/check-manifest.mjs && node scripts/check-client.mjs",
+    "check": "node --check index.js && node --check client.js && node scripts/check-manifest.mjs && node scripts/check-i18n.mjs && node scripts/check-client.mjs",
+    "i18n:sync": "node scripts/sync-i18n.mjs",
     "test": "node --test",
     "pack:dry": "npm pack --dry-run"
   },

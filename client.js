@@ -1,5 +1,5 @@
 /**
- * Remote Deck — browser half.
+ * Remote Workbench — browser half.
  *
  * Surfaces:
  *   1. sidebar chip + quick panel  (sidebar.footer.action)
@@ -15,7 +15,7 @@ window.__ModuleLoader__.load({
   factory(require) {
     const React = require('react')
     const h = React.createElement
-    const PRODUCT_NAME = '远程工作台'
+    const productName = () => t('远程工作台')
     const useSyncExternalStore =
       React.useSyncExternalStore ||
       ((subscribe, getSnapshot) => {
@@ -33,16 +33,16 @@ window.__ModuleLoader__.load({
     const UI_EN = {
       " · 只读（编码无法无损写回）": " · Read-only (encoding can't be written back losslessly)",
       " 等": " and more",
+      "24 小时": "24 hours",
+      "3 天": "3 days",
+      "6 小时": "6 hours",
+      "7 天": "7 days",
       "DSH 启动后自动拨通": "Connects when DSH starts",
-      "DSH 需要重启一次才能加载 Remote Deck 的 host 部分。重启后这里会显示连接列表。": "DSH needs a restart to load Remote Deck's host part. The connection list appears here after that.",
-      "Remote Deck 服务未连接": "Remote Deck service not connected",
+      "DSH 需要重启一次才能加载远程工作台服务。重启后这里会显示连接列表。": "DSH needs to restart to load the Remote Workbench service. The connection list will appear after restarting.",
+      "Remote console": "Remote console",
       "SSH · {n} 台": "SSH · {n} hosts",
       "SSH 工作区": "SSH workspaces",
       "SSH 端口未开放": "SSH port not open",
-      "跳板机连不上目标机": "The jump host cannot reach the target",
-      "跳板机 {jump} 访问 {host}:{port} 被拒绝：确认目标机 sshd 已启动、端口正确，以及跳板机到它的网络与防火墙。": "Jump host {jump} was refused by {host}:{port}. Check that sshd is running on the target, that the port is right, and the network path and firewall between the hop and the target.",
-      "无法连接跳板机": "The jump host is unreachable",
-      "连不上跳板机 {jump}：确认它的地址、端口与登录凭据。": "Cannot reach jump host {jump}. Check its address, port and credentials.",
       "SSH 认证失败": "SSH authentication failed",
       "SSH 连接已断开": "SSH connection closed",
       "SSH 连接超时": "SSH connection timed out",
@@ -51,6 +51,7 @@ window.__ModuleLoader__.load({
       "{files} 个文件、{dirs} 个目录": "{files} files and {dirs} folders",
       "{lines} 行 · {size} · {status}": "{lines} lines · {size} · {status}",
       "{message}（可点「重新扫描」重试）": "{message} (click Rescan to retry)",
+      "{minutes} 分 {seconds} 秒": "{minutes}m {seconds}s",
       "{mount} · {available} 可用 / {total}": "{mount} · {available} free / {total}",
       "{name} 上传失败": "{name} failed to upload",
       "{name} 收尾失败 {count} 次：{reason}": "{name} failed to finish the upload after {count} attempts: {reason}",
@@ -69,8 +70,11 @@ window.__ModuleLoader__.load({
       "{n} 天前": "{n} d ago",
       "{n} 小时前": "{n} h ago",
       "{n} 核": "{n} cores",
+      "{n} 秒": "{n}s",
       "{n} 项": "{n} items",
       "{n} 项不可读": "{n} unreadable",
+      "{product}：{hosts}": "{product}: {hosts}",
+      "{product}：还没有 SSH 连接": "{product}: No SSH connections",
       "{section} {value} 超过 {threshold}%": "{section} {value} above {threshold}%",
       "{section} 告警阈值": "{section} alert threshold",
       "{section} 告警阈值（1–100）": "{section} alert threshold (1–100)",
@@ -78,6 +82,7 @@ window.__ModuleLoader__.load({
       "「{name}」超过 {limit} 上限，未上传。": "{name} exceeds the {limit} limit; not uploaded.",
       "「{name}」超过远端 {limit} 上限，未上传。": "{name} exceeds the remote {limit} limit; not uploaded.",
       "一次最多打包 {n} 项": "Archive at most {n} items at a time",
+      "上下文预算": "Context budget",
       "上传": "Upload",
       "上传与目录打包都受此限制": "Applies to both uploads and folder archiving",
       "上传中 0/{total}": "Uploading 0/{total}",
@@ -90,45 +95,66 @@ window.__ModuleLoader__.load({
       "上传文件到 {dirname}": "Upload files to {dirname}",
       "上传文件后它们会出现在这里。": "Uploaded files will show up here.",
       "上传文件夹": "Upload folder",
+      "上级目录": "Parent folder",
       "上级目录：{path}": "Parent folder: {path}",
       "下载": "Download",
       "下载 {n} 项（打包）": "Download {n} items (tar.gz)",
+      "下载中": "Downloading",
       "下载到本地并显示": "Download and show in folder",
       "下载到本机": "Download to this computer",
       "下载到本机：{path}": "Download to this computer: {path}",
+      "下载地址为空": "The download URL is empty",
       "下载此文件：{path}": "Download this file: {path}",
       "下载此目录": "Download folder",
+      "下载管理": "Downloads",
       "不可用 · {reason}": "Unavailable · {reason}",
       "丢弃": "Discard",
+      "为远程机器和工作区保存环境摘要、项目约束与长期笔记。记忆默认关闭，开启后仍需逐台机器启用。": "Save environment summaries, project constraints, and long-term notes for remote machines and workspaces. Memory is off by default and must also be enabled for each machine.",
       "主机": "Host",
       "主机不能为空": "Host can't be empty",
       "主机可能已关机、IP/端口不对，或被防火墙拦截。": "The host may be off, the IP or port may be wrong, or a firewall is blocking the connection.",
       "主机名无法解析": "Can't resolve host name",
       "主机指纹不匹配": "Host key mismatch",
+      "事实": "Fact",
+      "仅查看机器记忆": "Machine memory only",
       "从 SSH 配置导入": "Import from SSH config",
       "从 ~/.ssh/config 导入，或手动填写一台 SSH 主机": "Import from ~/.ssh/config, or enter an SSH host manually",
       "从远程目录新建工作区": "New workspace from remote folder",
       "代理": "Proxy",
+      "代码仓库": "Repositories",
       "会一并恢复": "Also restored",
       "会话": "Sessions",
+      "会话文件": "Session file",
       "传输": "Transfers",
+      "作用于「远程工作台 → 控制台」里的终端；DSH 侧栏终端的字号由 DSH 自身控制": "Applies to the terminal in Remote Workbench → Console; the DSH sidebar terminal sets its own font size",
       "使用第一个": "Use the first one",
+      "使用逗号分隔，可留空": "Separate with commas; leave blank if not needed",
       "侧栏显示名称": "Sidebar name",
       "保存": "Save",
       "保存中…": "Saving…",
+      "保存位置": "Save location",
       "保存到本机下载目录并在文件夹中显示：{path}": "Save to the local Downloads folder and show it there: {path}",
       "保存后立即连接": "Connect right after saving",
       "保存失败": "Save failed",
       "保存并连接": "Save and connect",
+      "保留最近 {n} 条记录": "Keep the {n} most recent records",
       "修改时间": "Modified",
+      "偏好": "Preference",
       "停止": "Stop",
       "停止输入后自动写回远端；关闭后仍可用 Ctrl/Cmd+S 手动保存": "Writes back to the remote after you stop typing; Ctrl/Cmd+S still saves manually when off",
+      "入口文档": "Entry documents",
+      "全选": "Select all",
+      "全部覆盖": "Overwrite all",
+      "全部跳过": "Skip all",
       "关": "Off",
       "关闭": "Close",
       "关闭后头部胶囊只保留最后一次采样，不再轮询": "When off, the header pill keeps only the last sample and stops polling",
       "其中 {items} 将被跳过。": "{items} will be skipped.",
       "内存": "Memory",
+      "内置字体": "Built-in font",
       "再测一次": "Test again",
+      "决定": "Decision",
+      "减少重复连接与扫描": "Reduce repeated connections and scans",
       "刚刚": "Just now",
       "创建": "Create",
       "创建后打开新会话": "Open a new session after creating",
@@ -138,11 +164,17 @@ window.__ModuleLoader__.load({
       "删除 {n} 项": "Delete {n} items",
       "删除完成：成功 {done} / 失败 {failed}": "Delete finished: {done} succeeded / {failed} failed",
       "刷新": "Refresh",
+      "刷新摘要": "Refresh summary",
       "刷新间隔（秒，10–300）": "Refresh interval (seconds, 10–300)",
       "刷新页面；仍失败则完全重启 DSH。": "Refresh the page; if that still fails, restart DSH completely.",
       "前往": "Go",
+      "剩余 {duration}": "{duration} left",
+      "加载中…": "Loading…",
+      "加载更多（{shown}/{total}）": "Load more ({shown}/{total})",
+      "加载更多（已显示 {shown}/{total}）": "Load more (showing {shown}/{total})",
       "加载终端…": "Loading terminal…",
       "单个文件最大 512MB；请压缩或分卷后再试。": "Single files are limited to 512MB. Compress or split the file and try again.",
+      "单仓库": "Single repository",
       "单次上限（MiB，1–8192）": "Per-transfer limit (MiB, 1–8192)",
       "双击进入目录 · ↑↓ 选择 · Enter 进入 · Backspace 上级": "Double-click to enter · ↑↓ to select · Enter to open · Backspace to go up",
       "取消": "Cancel",
@@ -158,17 +190,23 @@ window.__ModuleLoader__.load({
       "名字不能包含空字符": "A name can't contain null characters",
       "名字不能是 . 或 ..": "A name can't be . or ..",
       "名称": "Name",
+      "后续下载将直接保存到该目录": "Future downloads will be saved directly to this folder",
       "启动 DSH 时自动连接（点击关闭）": "Auto-connect when DSH starts (click to turn off)",
       "启动 DSH 时自动连接：已关闭": "Auto-connect when DSH starts: off",
       "启动 DSH 时自动连接：已开启": "Auto-connect when DSH starts: on",
       "启动时自动连接": "Auto-connect on startup",
       "启用服务器状态监控": "Enable server status monitoring",
+      "启用此机器的记忆": "Enable memory for this machine",
+      "启用远程记忆": "Enable Remote Memory",
+      "命令": "Command",
       "命名管道": "Named pipe",
       "固定到快捷面板（最多 3 台）": "Pin to quick panel (up to 3 hosts)",
+      "固定目录：{name}": "Fixed folder: {name}",
       "在 {dirname} 下新建文件夹": "New folder in {dirname}",
       "在 {dirname} 下新建空文件": "New empty file in {dirname}",
       "在 {host} 上选择一个目录，它就会成为 DSH 的一个工作区": "Pick a folder on {host}; it becomes a DSH workspace.",
       "在下方「监控设置」中开启后才会采样。": "Enable it under Monitoring settings below to start sampling.",
+      "在右侧栏的「远端文件」里可以浏览任何已连接的远端主机。": "Browse any connected remote host in the Remote Files sidebar.",
       "在当前目录刷新": "Refresh the current folder",
       "在当前目录新建文件夹": "New folder in the current folder",
       "在这台远端主机上打开终端（远端 PTY）": "Open a terminal on this remote host (remote PTY)",
@@ -177,16 +215,23 @@ window.__ModuleLoader__.load({
       "在远端文件中打开 {path}": "Open in remote files: {path}",
       "在远端文件页双击一个文本文件即可在这里打开。": "Double-click a text file on the Remote files page to open it here.",
       "块设备": "Block device",
+      "处理中": "In progress",
       "复制": "Copy",
       "复制/移动": "Copy/Move",
+      "多仓库": "Multiple repositories",
       "失败": "Failed",
       "失败 {n}": "Failed {n}",
+      "失败 · {reason}": "Failed · {reason}",
       "套接字": "Socket",
       "字体族": "Font family",
       "字体预览：以下文本按当前设置渲染，不是真实终端输出": "Font preview: this text uses the current settings; it isn't real terminal output",
       "字号（9–24）": "Font size (9–24)",
       "字符设备": "Character device",
       "字距（−0.5–2）": "Letter spacing (−0.5–2)",
+      "字距（−0.5–2，本插件额外项）": "Letter spacing (-0.5-2, plugin extra)",
+      "它们需要在机器设置里手工填写跳板机或改用 ProxyJump。": "Set their jump host by hand in the machine settings, or switch them to ProxyJump.",
+      "完成": "Done",
+      "家目录（登录目录）": "Home directory (login directory)",
       "密码": "Password",
       "密钥": "Key",
       "导入中…": "Importing…",
@@ -197,26 +242,20 @@ window.__ModuleLoader__.load({
       "将永久删除 {n} 项（含目录递归），不可恢复。": "This permanently deletes {n} items, including folders and everything inside them. It can't be undone.",
       "将添加为工作区": "Will be added as a workspace",
       "将递归删除其下全部内容，永久删除、不可恢复。": "Everything inside it will be deleted recursively. This can't be undone.",
+      "尚无摘要，启用记忆后可自动生成": "No summary yet. Enable Memory to generate one automatically.",
+      "尚未生成": "Not generated yet",
+      "尚未选择目录": "No folder selected",
       "工作区": "Workspaces",
+      "工作区摘要": "Workspace summary",
+      "工作区笔记": "Workspace notes",
+      "工具": "Tools",
       "已上传 {n}": "Uploaded {n}",
       "已上传 {n} 个文件": "Uploaded {n} files",
+      "已交给系统": "Handed off to the system",
       "已传 {sent} / {total}": "{sent} of {total} uploaded",
       "已保存": "Saved",
       "已保存到 {path}": "Saved to {path}",
-      "插件版本 {version}": "Plugin {version}",
       "已保存，留空不修改": "Saved; leave blank to keep",
-      "全选": "Select all",
-      "跳板机（ProxyJump）": "Jump host (ProxyJump)",
-      "输入路径": "Type a path",
-      "输入远端路径后回车": "Type a remote path and press Enter",
-      "这个选择器只列出目录": "This picker lists directories only",
-      "留空表示直连；多跳用逗号分隔，按顺序连接": "Leave blank to connect directly; separate multiple hops with commas, tried in order",
-      "经 {hop}": "via {hop}",
-      "经 {first} → {second}": "via {first} → {second}",
-      "经 {first} → {second} 等 {n} 跳": "via {first} → {second} and {n} hops",
-      "已跳过 {n} 台使用 ProxyCommand 的机器": "Skipped {n} host(s) that use ProxyCommand",
-      "它们需要在机器设置里手工填写跳板机或改用 ProxyJump。": "Set their jump host by hand in the machine settings, or switch them to ProxyJump.",
-      "清空": "Clear",
       "已关闭": "Off",
       "已取消": "Cancelled",
       "已取消打包": "Archive cancelled",
@@ -225,6 +264,7 @@ window.__ModuleLoader__.load({
       "已完成": "Done",
       "已开始下载 {name}": "Downloading {name}",
       "已开始打包": "Archive started",
+      "已归档（{n}）": "Archived ({n})",
       "已新建文件 {name}": "Created file {name}",
       "已新建文件夹 {name}": "Created folder {name}",
       "已检测到 {n} 个密钥：{keys} · ": "Found {n} keys: {keys} · ",
@@ -234,16 +274,25 @@ window.__ModuleLoader__.load({
       "已移动 {n} 项": "Moved {n} items",
       "已经在根目录": "Already at the root",
       "已自动保存": "Auto-saved",
+      "已跳过 {n} 台使用 ProxyCommand 的机器": "Skipped {n} host(s) that use ProxyCommand",
       "已转发": "Active forwards",
       "已转发到 {port}": "Forwarded to {port}",
       "已连接": "Connected",
       "已退出": "Exited",
       "已选 {n} 项": "{n} selected",
       "已重命名为 {name}": "Renamed to {name}",
+      "建立 SSH 通道": "Opening the SSH channel",
       "开": "On",
       "开启": "Start",
+      "开启后，Agent 会读取这台机器及所选工作区的记忆": "When enabled, the Agent can read memory for this machine and the selected workspace",
+      "开启后，只有已启用的远程机器会向 Agent 注入记忆": "When enabled, memory is provided only to remote machines where it is enabled",
       "强制覆盖": "Overwrite anyway",
+      "归档": "Archive",
+      "当前会话的记忆注入预览 · {bytes} / {limit} bytes": "Memory context preview for this session · {bytes} / {limit} bytes",
       "当前机器": "this machine",
+      "当前没有可注入的记忆内容": "No memory is available to inject into this session",
+      "当前环境不支持保存目录句柄": "This environment does not support storing a download folder",
+      "当前环境不支持选择下载目录": "This environment does not support choosing a download folder",
       "往返延迟": "Round-trip latency",
       "快捷操作": "Quick actions",
       "快捷面板最多固定 3 台，请先取消一台": "The quick panel holds at most 3 hosts; unpin one first",
@@ -265,13 +314,18 @@ window.__ModuleLoader__.load({
       "打开 {host} 的端口转发": "Open port forwarding for {host}",
       "打开 ›": "Open ›",
       "打开为工作区": "Open as workspace",
+      "技术栈": "Technology stack",
       "把 {path} 添加为 DSH 工作区": "Add {path} as a DSH workspace",
       "把整个文件夹上传到 {dirname}": "Upload the whole folder to {dirname}",
       "把选中的 {n} 项打包成一个 tar.gz": "Archive the {n} selected items into one tar.gz",
       "按 {encoding} 打开": "Open as {encoding}",
       "按文件名筛选当前目录": "Filter this folder by file name",
+      "探测缓存时长": "Detection cache duration",
       "控制台": "Console",
+      "插件在运行中被更新过，当前页面的服务地址已过期：先刷新页面（Ctrl+R）；仍不行再完全退出 DSH 后重开。": "The plugin was updated while DSH was running, so this page is using an expired service address. Refresh the page (Ctrl+R). If the issue persists, quit DSH completely and reopen it.",
       "插件服务令牌已过期": "Plugin service token expired",
+      "插件版本 {version}": "Plugin {version}",
+      "插件级笔记": "Plugin-wide notes",
       "插件还没激活": "Plugin not active yet",
       "搜索机器、工作区…": "Search hosts and workspaces…",
       "操作": "Actions",
@@ -293,11 +347,23 @@ window.__ModuleLoader__.load({
       "新建文件": "New file",
       "新建文件夹": "New folder",
       "新建远程工作区": "New remote workspace",
+      "无法保存下载目录": "Could not save the download folder",
+      "无法在这里预览": "Preview isn't available here",
+      "无法打开下载目录存储": "Could not open download folder storage",
+      "无法读取下载目录": "Could not read the download folder",
+      "无法连接跳板机": "The jump host is unreachable",
       "显示隐藏文件（以 . 开头）": "Show hidden files (starting with .)",
+      "普通目录": "Regular directory",
+      "更多操作": "More actions",
+      "更换目录": "Change folder",
       "更新于 {time}": "Updated {time}",
+      "更新这台机器的连接信息；密码留空表示不修改": "Update this machine's connection details; leave the password blank to keep it",
+      "最近下载": "Recent downloads",
       "最近会话": "Recent sessions",
       "有未完成的上传": "Unfinished uploads",
       "服务器状态": "Server status",
+      "服务器环境": "Server environment",
+      "服务器环境、项目摘要与长期笔记": "Server environment, project summaries, and long-term notes",
       "服务暂时无响应，请重试。": "The service isn't responding. Try again.",
       "未使用": "Unused",
       "未保存": "Unsaved",
@@ -306,14 +372,18 @@ window.__ModuleLoader__.load({
       "未命名": "Untitled",
       "未命名会话": "Untitled session",
       "未注册": "Not registered",
+      "未识别技术栈或运行命令": "No stack or run commands detected",
       "未连接": "Disconnected",
+      "未连接到 {host}": "Not connected to {host}",
       "未连接机器": "No connected hosts",
       "未配置": "Not configured",
+      "本地文件": "Local file",
       "本地显示": "Show in folder",
       "本地端口（自动）": "Local port (auto)",
+      "机器级笔记": "Machine notes",
       "查看": "View",
-      "完成": "Done",
-      "链接指向的目标不存在": "That link points at something that is not there",
+      "查看原始 JSON 数据": "View raw JSON data",
+      "标签": "Tags",
       "检查主机地址、DNS 或 /etc/hosts。": "Check the host address, DNS or /etc/hosts.",
       "检查用户名、密钥或密码；新机器需要先在控制台配置密钥。": "Check the username, key or password. A new machine needs its key set up in the console first.",
       "检查远端用户对该目录的权限。": "Check the remote user's permissions on that folder.",
@@ -323,30 +393,24 @@ window.__ModuleLoader__.load({
       "正在保存…": "Saving…",
       "正在加载 host…": "Loading hosts…",
       "正在加载完整终端…": "Loading full terminal…",
-      "正在连接 {host}…": "Connecting to {host}…",
-      "终端字体与字号": "Terminal font and size",
-      "连接后即可使用终端、文件与端口转发": "Connect to use the terminal, files and port forwarding",
-      "未连接到 {host}": "Not connected to {host}",
-      "更多操作": "More actions",
-      "行高（1.0–2.0，本插件额外项）": "Line height (1.0-2.0, plugin extra)",
-      "字距（−0.5–2，本插件额外项）": "Letter spacing (-0.5-2, plugin extra)",
-      "建立 SSH 通道": "Opening the SSH channel",
-      "正在启动 shell…": "Starting the shell…",
-      "等待远端 shell 就绪": "Waiting for the remote shell",
-      "家目录（登录目录）": "Home directory (login directory)",
-      "作用于「远程工作台 → 控制台」里的终端；DSH 侧栏终端的字号由 DSH 自身控制": "Applies to the terminal in Remote Workbench → Console; the DSH sidebar terminal sets its own font size",
       "正在加载远程连接…": "Loading remote connections…",
+      "正在启动 shell…": "Starting the shell…",
       "正在打包 {n} 项…": "Archiving {n} items…",
       "正在打开远端 shell…": "Opening remote shell…",
       "正在扫描目录…": "Scanning folder…",
       "正在监听的端口": "Listening ports",
       "正在读取 SSH 配置…": "Reading SSH config…",
       "正在读取目录…": "Reading folder…",
+      "正在读取记忆…": "Loading memory…",
+      "正在读取记忆设置…": "Loading memory settings…",
       "正在读取远程目录…": "Reading remote folder…",
       "正在读取远端文件…": "Reading remote file…",
       "正在读取远端目录…": "Reading remote folder…",
+      "正在连接 {host}…": "Connecting to {host}…",
       "此会话不在远端工作区": "This session isn't in a remote workspace",
       "每 {seconds} 秒": "Every {seconds}s",
+      "每次下载时选择保存位置": "Choose where to save each time",
+      "每次询问": "Ask every time",
       "永久删除": "Delete permanently",
       "永久删除 {n} 项？": "Permanently delete {n} items?",
       "永久删除 {path}": "Permanently delete {path}",
@@ -359,26 +423,38 @@ window.__ModuleLoader__.load({
       "没有找到 ~/.ssh/config，可以直接在右侧手动填写。": "No ~/.ssh/config found; you can fill in a host manually on the right.",
       "没有权限": "Permission denied",
       "没有读到监听端口（ss/netstat 不可用或无服务）。": "No listening ports found (ss/netstat unavailable or no services running).",
+      "注意事项": "Caution",
       "测试中…": "Testing…",
       "测试连接": "Test connection",
       "浏览、上传、下载与删除远端文件": "Browse, upload, download and delete remote files",
       "浏览器未能切分该文件，无法分片上传。": "The browser couldn't slice this file, so chunked upload isn't possible.",
+      "添加": "Add",
       "添加一台 SSH 主机后，它的目录就能作为工作区在这里打开。": "Add an SSH host and its folders can open here as workspaces.",
       "添加中…": "Adding…",
       "添加工作区": "Add workspace",
+      "添加工作区记忆": "Add workspace note",
       "添加机器": "Add host",
+      "添加机器记忆": "Add machine note",
+      "添加记忆": "Add note",
+      "清空": "Clear",
+      "清空记录": "Clear history",
+      "清除": "Clear",
       "点击空白处输入路径": "Click empty space to type a path",
       "点击重连后再试。": "Reconnect and try again.",
+      "版本控制": "Version control",
       "状态": "Status",
       "用 DSH 预览打开": "Open in DSH preview",
       "用户名": "Username",
       "由 Agent 创建": "Created by Agent",
       "留空即使用 DSH 内置等宽字体": "Leave blank to use DSH's built-in monospace font",
+      "留空表示直连；多跳用逗号分隔，按顺序连接": "Leave blank to connect directly; separate multiple hops with commas, tried in order",
       "登录密码": "Login password",
       "监听中": "Listening",
       "监控": "Monitoring",
       "监控已关闭": "Monitoring is off",
       "目录": "Folder",
+      "目录与组件": "Directories and components",
+      "目录打包": "Folder archive",
       "目录较大，扫描未完成，实际内容可能更多。": "The folder is large and the scan didn't finish; there may be more content.",
       "直接下载（直链）": "Direct download (link)",
       "直接下载（直链）：{path}": "Direct download (link): {path}",
@@ -398,31 +474,49 @@ window.__ModuleLoader__.load({
       "端口": "Port",
       "端口转发": "Port forwarding",
       "第 {index}/{total} 个文件。可跳过此文件、跳过该目录，或停止本次上传。": "File {index}/{total}. Skip this file, skip its folder, or stop the upload.",
+      "等待远端 shell 就绪": "Waiting for the remote shell",
       "筛选…": "Filter…",
       "筛选当前目录": "Filter this folder",
       "筛选文件…": "Filter files…",
       "类型": "Type",
-      "系统默认（内置字体）": "System default (built-in font)",
+      "系统": "System",
+      "系统默认（内置字体）": "System default (built-in)",
       "终端": "Terminal",
+      "终端发生错误": "Terminal error",
       "终端外观": "Terminal appearance",
-      "跟随 DSH 设置": "Follows DSH settings",
-      "内置字体": "Built-in font",
       "终端外观、服务器状态监控与传输上限；改动即时生效。": "Terminal appearance, server status monitoring and transfer limits; changes apply immediately.",
+      "终端字体与字号": "Terminal font and size",
       "终端字体预览": "Terminal font preview",
+      "经 {first} → {second}": "via {first} → {second}",
+      "经 {first} → {second} 等 {n} 跳": "via {first} → {second} and {n} hops",
+      "经 {hop}": "via {hop}",
+      "统一管理本地文件和远程文件的保存位置与下载记录。": "Manage save locations and download history for local and remote files.",
       "继续": "Continue",
       "续传中": "Resuming",
       "编辑": "Edit",
       "编辑器": "Editor",
       "编辑器只处理文本；可以用 DSH 的预览查看它。": "The editor only handles text; use DSH's preview to view it.",
       "编辑机器": "Edit host",
+      "编辑记忆": "Edit note",
       "网络中断，上传失败。": "Network interrupted; upload failed.",
+      "置顶": "Pin",
       "自动保存": "Auto-save",
       "自动保存延迟（毫秒，300–10000）": "Auto-save delay (ms, 300–10000)",
+      "自动扫描工作区": "Automatically scan workspaces",
+      "自动探测服务器环境": "Automatically detect the server environment",
+      "自动生成的摘要": "Automatically generated summary",
       "自动识别主机、端口、用户与私钥，已有的连接会跳过。": "Detects hosts, ports, users and keys automatically; existing connections are skipped.",
       "自动连接：{state}": "Auto-connect: {state}",
       "自定义…": "Custom…",
       "行高（1.0–2.0）": "Line height (1.0–2.0)",
+      "行高（1.0–2.0，本插件额外项）": "Line height (1.0-2.0, plugin extra)",
+      "覆盖": "Overwrite",
+      "覆盖会永久替换远端已有的同名文件。": "Overwriting permanently replaces the existing remote file with the same name.",
       "认证方式": "Authentication",
+      "记录稳定的环境事实、常用命令或项目约束": "Record stable environment facts, common commands, or project constraints",
+      "记忆": "Memory",
+      "设置": "Settings",
+      "识别代码仓库、技术栈、运行命令和项目说明": "Detect repositories, technology stacks, run commands, and project documentation",
       "该目录已经是工作区": "This folder is already a workspace",
       "请减少选择后重试": "Select fewer items and try again",
       "请完全退出 DSH 后重新打开；如果刚更新插件，这一步会重新注入服务地址。": "Quit DSH completely and reopen it. If you just updated the plugin, this reinjects the service address.",
@@ -432,80 +526,95 @@ window.__ModuleLoader__.load({
       "请重试；如果持续失败，展开详情查看原因。": "Try again; if it keeps failing, expand the details for the reason.",
       "读取中…": "Reading…",
       "读取失败": "Couldn't read file",
+      "读取系统版本、资源概况和常用开发工具": "Read the OS version, resource summary, and common development tools",
       "读取远端监听端口…": "Reading remote listening ports…",
       "负载 {value}": "Load {value}",
+      "资源": "Resources",
       "超过 {size} 的文件不在编辑器里打开：只载入一部分会让保存截断原文件。": "Files larger than {size} don't open in the editor: loading only part of one would truncate it on save.",
+      "跟随 DSH 设置": "Follows DSH settings",
       "路径不能包含 ..": "A path can't contain ..",
       "路径可能已变更，刷新目录后再试。": "The path may have changed. Refresh the folder and try again.",
       "跳板": "Jump host",
+      "跳板机 {jump} 访问 {host}:{port} 被拒绝：确认目标机 sshd 已启动、端口正确，以及跳板机到它的网络与防火墙。": "Jump host {jump} was refused by {host}:{port}. Check that sshd is running on the target, that the port is right, and the network path and firewall between the hop and the target.",
+      "跳板机连不上目标机": "The jump host cannot reach the target",
+      "跳板机（ProxyJump）": "Jump host (ProxyJump)",
       "跳过": "Skip",
       "跳过 {n}": "Skipped {n}",
       "跳过该目录": "Skip this folder",
       "转发": "Forward",
       "转发中…": "Forwarding…",
       "软链接": "Symlink",
+      "输入路径": "Type a path",
+      "输入远端路径后回车": "Type a remote path and press Enter",
       "运行中": "Running",
+      "运行命令": "Run commands",
+      "返回": "Back",
+      "返回对话": "Back to conversation",
+      "还有 {n} 个仓库未列出": "{n} more repositories not listed",
+      "还没有下载记录": "No download history yet",
       "还没有工作区。": "No workspaces yet.",
       "还没有端口转发": "No port forwards yet",
       "还没有端口转发。下面可以从监听端口里选一个，或手动填写。": "No port forwards yet. Pick a listening port below, or add one manually.",
+      "还没有记忆笔记": "No memory notes yet",
       "还没有连接。添加一台 SSH 主机后，它的目录就能作为工作区。": "No connections yet. Add an SSH host and its folders can become workspaces.",
       "还没有连接任何机器": "No machines connected yet",
       "这个名字已经存在": "That name already exists",
       "这个工作区不在 DSH 注册表里": "This workspace isn't in DSH's registry",
+      "这个文件已列在右侧栏的「远端文件」里，可从那里打开。": "This file is listed in the Remote Files sidebar. Open it from there.",
       "这个文件是二进制内容": "This file is binary",
       "这个目录是空的": "This folder is empty",
       "这个目录是空的。": "This folder is empty.",
+      "这个选择器只列出目录": "This picker lists directories only",
       "这个页面只浏览远端文件；在远程工作区的会话里打开它。": "This page only browses remote files; open it in a session that's in a remote workspace.",
       "这台机器上还没有会话。": "No sessions on this machine yet.",
       "这台机器还没有工作区。": "No workspaces on this machine yet.",
-      "远程开发管理": "Manage Remote Development",
-      "远程工作台": "Remote Workbench",
-      "远程工作台管理": "Manage Remote Workbench",
-      "远程工作台 {version}": "Remote Workbench {version}",
-      "返回对话": "Back to conversation",
-      "自动生成的摘要": "Automatically generated summary",
-      "版本控制": "Version control",
-      "未识别技术栈或运行命令": "No stack or run commands detected",
-      "代码仓库": "Repositories",
-      "还有 {n} 个仓库未列出": "{n} more repositories not listed",
-      "目录与组件": "Directories and components",
-      "查看原始 JSON 数据": "View raw JSON data",
-      "项目说明": "Project overview",
-      "顶层目录": "Top-level directories",
-      "入口文档": "Entry documents",
-      "单仓库": "Single repository",
-      "多仓库": "Multiple repositories",
-      "普通目录": "Regular directory",
       "进行中": "In progress",
+      "远程工作台": "Remote Workbench",
+      "远程工作台 {version}": "Remote Workbench {version}",
+      "远程工作台尚未激活，请重启 DSH": "Remote Workbench is not active yet. Restart DSH.",
+      "远程工作台服务地址已失效": "The Remote Workbench service address is no longer available.",
+      "远程工作台服务未连接": "Remote Workbench service is not connected",
+      "远程工作台管理": "Manage Remote Workbench",
       "远程开发": "Remote Development",
+      "远程开发管理": "Manage Remote Development",
       "远程控制台": "Remote console",
+      "远程文件": "Remote file",
       "远程端口": "Remote port",
       "远程终端": "Remote terminal",
+      "远程记忆": "Remote Memory",
+      "远程记忆的全局开关尚未开启，请先在远程工作台设置中启用。": "Remote Memory is disabled globally. Enable it in Remote Workbench settings first.",
       "远程路径": "Remote path",
       "远端临时文件已不存在，请重新上传：{name}": "The remote temp file is gone; upload the file again: {name}",
-      "远端工作台": "Remote Deck",
+      "远端已存在 {name}": "Already exists remotely: {name}",
       "远端已存在同名文件，未覆盖：{name}": "A file with this name already exists on the remote; not overwritten: {name}",
       "远端文件": "Remote files",
       "远端没有接受这一分片，重试。": "The remote didn't accept this chunk; retry.",
       "远端终端": "Remote terminal",
       "远端编辑": "Remote editor",
+      "连不上跳板机 {jump}：确认它的地址、端口与登录凭据。": "Cannot reach jump host {jump}. Check its address, port and credentials.",
       "连接": "Connect",
       "连接中": "Connecting",
       "连接中…": "Connecting…",
+      "连接后即可使用终端、文件与端口转发": "Connect to use the terminal, files and port forwarding",
       "连接失败": "Connection failed",
       "连接成功": "Connection succeeded",
       "连接正常": "Connected",
       "连接正常 · {n} 台在线": "Connected · {n} online",
+      "适用于所有远程机器的通用约束与偏好": "General constraints and preferences for all remote machines",
       "适用于没有写入 SSH 配置的主机，或需要密码认证时。": "For hosts that aren't in your SSH config, or when you need password auth.",
-      "更新这台机器的连接信息；密码留空表示不修改": "Update this machine's connection details; leave the password blank to keep it",
       "选择一台机器": "Choose a machine",
+      "选择固定目录": "Choose a fixed folder",
+      "选择需要查看和记录记忆的项目": "Select a project to view and manage its memory",
+      "部署、Python、GPU": "Deployment, Python, GPU",
       "配置里没有可导入的主机（通配符和 Match 会被跳过）。": "No importable hosts in the config (wildcards and Match blocks are skipped).",
       "采样中…": "Sampling…",
       "采集失败": "Sampling failed",
       "重命名": "Rename",
       "重命名 {path}（F2）": "Rename {path} (F2)",
       "重命名为": "Rename to",
+      "重开": "Reopen",
       "重开终端": "Restart terminal",
+      "重新加载": "Reload",
       "重新加载（丢弃我的修改）": "Reload (discard my changes)",
       "重新扫描": "Rescan",
       "重新读取": "Reload",
@@ -513,8 +622,12 @@ window.__ModuleLoader__.load({
       "重新选择": "Choose file again",
       "重试": "Retry",
       "重连": "Reconnect",
+      "链接指向的目标不存在": "That link points at something that is not there",
       "附件 {n} 个": "{n} attachments",
+      "限制自动注入长度，详细记忆可由 Agent 按需查询": "Limit automatically injected context. The Agent can retrieve detailed memories when needed.",
       "隐藏以 . 开头的文件": "Hide files starting with .",
+      "顶层目录": "Top-level directories",
+      "项目说明": "Project overview",
       "预检失败，已直接开始打包": "Pre-check failed; archiving directly",
       "默认密钥": "Default key",
       "（{n} 个由 Agent 创建）": "({n} created by Agent)",
@@ -567,6 +680,8 @@ window.__ModuleLoader__.load({
       return /^zh/i.test(tag) ? 'zh' : 'en'
     }
 
+    const uiLocale = () => (uiLanguage() === 'en' ? 'en-US' : 'zh-CN')
+
     /**
      * Look `text` up in the English table when the UI language is English and
      * fill `{placeholders}` from `values`; return the input untouched otherwise.
@@ -588,6 +703,8 @@ window.__ModuleLoader__.load({
       label: ['界面语言', 'UI language'],
       hint: ['只影响界面语言，不改动其它设置', 'Affects the interface language only; other settings save as usual'],
       auto: ['跟随系统', 'Follow system'],
+      zh: ['中文', 'Chinese'],
+      en: ['English', 'English'],
     }
     const uiLangCopy = (key) => (uiLanguage() === 'en' ? UI_LANG_COPY[key][1] : UI_LANG_COPY[key][0])
 
@@ -600,7 +717,7 @@ window.__ModuleLoader__.load({
 
     async function call(path, options) {
       const info = boot()
-      if (info === null) throw new Error('remote-deck is not active yet; restart DSH')
+      if (info === null) throw new Error(t('远程工作台尚未激活，请重启 DSH'))
       const init = { method: (options && options.method) || 'GET', headers: { 'x-dsh-remote-token': info.token } }
       if (options && options.body !== undefined) {
         init.headers['content-type'] = 'application/json'
@@ -769,7 +886,7 @@ window.__ModuleLoader__.load({
       // visible title instead of folding it into the generic failure copy.
       if (message.startsWith('remote-deck: ')) {
         const intended = message.slice('remote-deck: '.length)
-        return { level: 'error', title: intended, hint: '', detail: message }
+        return { level: 'error', title: t(intended), hint: '', detail: message }
       }
       // A jump host changes what "connection refused" means: the refusal came from
       // the hop, not from this machine, and the fix is somewhere else entirely.
@@ -793,10 +910,11 @@ window.__ModuleLoader__.load({
       }
       const codeText = describeCode(raw !== null && raw !== undefined && typeof raw === 'object' ? raw.code : '')
       if (codeText !== null) {
-        return { level: 'error', title: codeText, hint: message, detail: message }
+        const hintMatchesLanguage = /[一-龥]/.test(message) === (uiLanguage() === 'zh')
+        return { level: 'error', title: codeText, hint: hintMatchesLanguage ? message : '', detail: message }
       }
       if (/failed to fetch|networkerror|load failed/.test(lower)) {
-        return make(t('Remote Deck 服务地址已失效'), t('插件在运行中被更新过，当前页面的服务地址已过期：先刷新页面（Ctrl+R）；仍不行再完全退出 DSH 后重开。'))
+        return make(t('远程工作台服务地址已失效'), t('插件在运行中被更新过，当前页面的服务地址已过期：先刷新页面（Ctrl+R）；仍不行再完全退出 DSH 后重开。'))
       }
       if (/http 403|forbidden|token/.test(lower)) {
         return make(t('插件服务令牌已过期'), t('刷新页面；仍失败则完全重启 DSH。'))
@@ -836,7 +954,17 @@ window.__ModuleLoader__.load({
 
     function friendlyText(raw) {
       const info = friendlyError(raw)
-      return info.title + '：' + info.hint
+      return info.title + (info.hint ? (uiLanguage() === 'en' ? ': ' : '：') + info.hint : '')
+    }
+
+    function uiErrorMessage(raw) {
+      const message = raw instanceof Error ? raw.message : String(raw === null || raw === undefined ? '' : raw)
+      if (message.length === 0) return t('操作失败')
+      const code = raw !== null && raw !== undefined && typeof raw === 'object' ? raw.code : ''
+      const codeText = describeCode(code)
+      if (codeText !== null) return codeText
+      const hasChinese = /[一-龥]/.test(message)
+      return hasChinese === (uiLanguage() === 'zh') ? message : friendlyText(raw)
     }
 
     let toastSeq = 0
@@ -899,7 +1027,7 @@ window.__ModuleLoader__.load({
 
     let downloadToastTimer = null
 
-    /** Download feedback that also works outside the Remote Deck panel. */
+    /** Download feedback that also works outside the Remote Workbench panel. */
     function showDownloadToast(text, level) {
       try {
         let element = document.getElementById('rd-download-toast')
@@ -1024,10 +1152,10 @@ window.__ModuleLoader__.load({
 
     function formatDownloadDuration(seconds) {
       if (!Number.isFinite(seconds) || seconds < 0) return ''
-      if (seconds < 60) return Math.ceil(seconds) + 's'
+      if (seconds < 60) return t('{n} 秒', { n: Math.ceil(seconds) })
       const minutes = Math.floor(seconds / 60)
       const rest = Math.floor(seconds % 60)
-      return minutes + 'm ' + rest + 's'
+      return t('{minutes} 分 {seconds} 秒', { minutes, seconds: rest })
     }
 
     function canUseFileSystemAccess() {
@@ -1040,7 +1168,7 @@ window.__ModuleLoader__.load({
     function openDownloadDb() {
       return new Promise((resolvePromise, rejectPromise) => {
         if (typeof indexedDB === 'undefined') {
-          rejectPromise(new Error('当前环境不支持保存目录句柄'))
+          rejectPromise(new Error(t('当前环境不支持保存目录句柄')))
           return
         }
         const request = indexedDB.open(DOWNLOAD_DB_NAME, 1)
@@ -1049,7 +1177,7 @@ window.__ModuleLoader__.load({
           if (!db.objectStoreNames.contains(DOWNLOAD_DB_STORE)) db.createObjectStore(DOWNLOAD_DB_STORE)
         }
         request.onsuccess = () => resolvePromise(request.result)
-        request.onerror = () => rejectPromise(request.error || new Error('无法打开下载目录存储'))
+        request.onerror = () => rejectPromise(request.error || new Error(t('无法打开下载目录存储')))
       })
     }
 
@@ -1059,7 +1187,7 @@ window.__ModuleLoader__.load({
         const tx = db.transaction(DOWNLOAD_DB_STORE, 'readonly')
         const request = tx.objectStore(DOWNLOAD_DB_STORE).get(DOWNLOAD_DIRECTORY_KEY)
         request.onsuccess = () => resolvePromise(request.result || null)
-        request.onerror = () => rejectPromise(request.error || new Error('无法读取下载目录'))
+        request.onerror = () => rejectPromise(request.error || new Error(t('无法读取下载目录')))
       })
     }
 
@@ -1071,7 +1199,7 @@ window.__ModuleLoader__.load({
           ? tx.objectStore(DOWNLOAD_DB_STORE).delete(DOWNLOAD_DIRECTORY_KEY)
           : tx.objectStore(DOWNLOAD_DB_STORE).put(handle, DOWNLOAD_DIRECTORY_KEY)
         request.onsuccess = () => resolvePromise()
-        request.onerror = () => rejectPromise(request.error || new Error('无法保存下载目录'))
+        request.onerror = () => rejectPromise(request.error || new Error(t('无法保存下载目录')))
       })
     }
 
@@ -1094,7 +1222,7 @@ window.__ModuleLoader__.load({
 
     async function chooseFixedDirectory() {
       if (typeof window === 'undefined' || typeof window.showDirectoryPicker !== 'function') {
-        throw new Error('当前环境不支持选择下载目录')
+        throw new Error(t('当前环境不支持选择下载目录'))
       }
       const handle = await window.showDirectoryPicker({ mode: 'readwrite' })
       await idbSetDownloadHandle(handle)
@@ -1173,6 +1301,15 @@ window.__ModuleLoader__.load({
       }
     }
 
+    function downloadSourceLabel(source) {
+      return ({
+        '本地文件': t('本地文件'),
+        '远程文件': t('远程文件'),
+        '会话文件': t('会话文件'),
+        '目录打包': t('目录打包'),
+      })[source] || source || ''
+    }
+
     function recordDownload(job) {
       downloadHistory = [{
         id: job.id,
@@ -1218,7 +1355,7 @@ window.__ModuleLoader__.load({
     }
 
     async function startDownload({ url, name, source = '' }) {
-      if (typeof url !== 'string' || url.length === 0) throw new Error('下载地址为空')
+      if (typeof url !== 'string' || url.length === 0) throw new Error(t('下载地址为空'))
       const safeName = String(name || 'download')
       for (const existing of downloadJobs.values()) {
         if (typeof url === 'string' && url.length > 0 && !existing.finished && existing.url === url && existing.name === safeName) return existing
@@ -1376,7 +1513,7 @@ window.__ModuleLoader__.load({
             for (;;) {
               const chunk = await reader.read()
               if (chunk.done) break
-              if (job.cancelled) throw Object.assign(new Error('已取消'), { name: 'AbortError' })
+              if (job.cancelled) throw Object.assign(new Error(t('已取消')), { name: 'AbortError' })
               await destination.writable.write(chunk.value)
               job.loaded += chunk.value.byteLength
               const now = Date.now()
@@ -1570,18 +1707,18 @@ window.__ModuleLoader__.load({
 
         const status = document.createElement('span')
         status.className = 'rd-transfer-status'
-        if (job.state === 'done') status.textContent = '已保存'
+        if (job.state === 'done') status.textContent = t('已保存')
         else if (job.state === 'error') {
-          const reason = String(job.error || '').replace(/\s+/g, ' ').trim()
-          status.textContent = reason ? '失败 · ' + reason.slice(0, 28) : '失败'
-          status.title = job.error || ''
-        } else if (job.state === 'cancelled') status.textContent = '已取消'
-        else if (job.state === 'requested') status.textContent = '已交给浏览器'
+          const reason = uiErrorMessage(job.error || '')
+          status.textContent = reason ? t('失败 · {reason}', { reason: reason.slice(0, 28) }) : t('失败')
+          status.title = job.error ? uiErrorMessage(job.error) : ''
+        } else if (job.state === 'cancelled') status.textContent = t('已取消')
+        else if (job.state === 'requested') status.textContent = t('已交给系统')
         else {
           const percent = job.total > 0 ? Math.min(100, Math.floor((job.loaded / job.total) * 100)) + '%' : ''
           const speed = job.speed > 0 ? formatDownloadBytes(job.speed) + '/s' : ''
-          const eta = job.eta > 0 ? '剩余 ' + formatDownloadDuration(job.eta) : ''
-          status.textContent = [percent, speed, eta].filter(Boolean).join(' · ') || '下载中'
+          const eta = job.eta > 0 ? t('剩余 {duration}', { duration: formatDownloadDuration(job.eta) }) : ''
+          status.textContent = [percent, speed, eta].filter(Boolean).join(' · ') || t('下载中')
         }
         line.appendChild(status)
 
@@ -1589,7 +1726,7 @@ window.__ModuleLoader__.load({
           const cancel = document.createElement('button')
           cancel.type = 'button'
           cancel.className = 'rd-transfer-cancel'
-          cancel.textContent = '取消'
+          cancel.textContent = t('取消')
           cancel.addEventListener('click', () => cancelDownload(job))
           line.appendChild(cancel)
         }
@@ -1725,16 +1862,18 @@ window.__ModuleLoader__.load({
     let workspaceStatusCss = ''
 
     function connectionStatusLabel(status) {
-      if (status === 'connected') return '已连接'
-      if (status === 'connecting') return '连接中'
-      if (status === 'error') return '连接失败'
-      return '未连接'
+      if (status === 'connected') return t('已连接')
+      if (status === 'connecting') return t('连接中')
+      if (status === 'error') return t('连接失败')
+      return t('未连接')
     }
 
     /** One display sentence for the SSH chip's accessible name. */
     function sshStatusSummary(connections) {
-      if (connections.length === 0) return PRODUCT_NAME + '：还没有 SSH 连接'
-      return PRODUCT_NAME + '：' + connections.map((row) => row.name + ' ' + connectionStatusLabel(row.status)).join('，')
+      const product = productName()
+      if (connections.length === 0) return t('{product}：还没有 SSH 连接', { product })
+      const hosts = connections.map((row) => row.name + ' ' + connectionStatusLabel(row.status)).join(uiSeparator('，'))
+      return t('{product}：{hosts}', { product, hosts })
     }
 
     function cssAttributeValue(value) {
@@ -3061,7 +3200,7 @@ window.__ModuleLoader__.load({
               body: { action: row.status === 'connected' ? 'disconnect' : 'connect' },
             })
           } catch (failure) {
-            store.notice = failure instanceof Error ? failure.message : String(failure)
+            store.notice = uiErrorMessage(failure)
           }
           store.busy = ''
           await refresh()
@@ -3104,7 +3243,7 @@ window.__ModuleLoader__.load({
           !ready
             ? h('div', { className: 'rd-notice' },
               h('b', { style: { display: 'block', marginBottom: 2 } }, t('插件还没激活')),
-              t('DSH 需要重启一次才能加载 Remote Deck 的 host 部分。重启后这里会显示连接列表。'))
+              t('DSH 需要重启一次才能加载远程工作台服务。重启后这里会显示连接列表。'))
             : null,
           status
             ? h('div', { className: 'rd-notice' }, status.hint)
@@ -3303,7 +3442,7 @@ window.__ModuleLoader__.load({
           // Nothing is pre-selected: importing must follow an explicit choice.
           if (record === null) setPicked({})
         } catch (failure) {
-          setError(failure instanceof Error ? failure.message : String(failure))
+          setError(uiErrorMessage(failure))
         }
       }, [])
 
@@ -3349,7 +3488,7 @@ window.__ModuleLoader__.load({
             }
             closeDialog()
           } catch (failure) {
-            setError(failure instanceof Error ? failure.message : String(failure))
+            setError(uiErrorMessage(failure))
           }
           setBusy('')
         })()
@@ -3376,7 +3515,7 @@ window.__ModuleLoader__.load({
             })
             setTested(result)
           } catch (failure) {
-            setError(failure instanceof Error ? failure.message : String(failure))
+            setError(uiErrorMessage(failure))
           }
           setBusy('')
         })()
@@ -3408,7 +3547,7 @@ window.__ModuleLoader__.load({
             await refresh()
             closeDialog()
           } catch (failure) {
-            setError(failure instanceof Error ? failure.message : String(failure))
+            setError(uiErrorMessage(failure))
           }
           setBusy('')
         })()
@@ -3423,7 +3562,7 @@ window.__ModuleLoader__.load({
             await refresh()
             closeDialog()
           } catch (failure) {
-            setError(failure instanceof Error ? failure.message : String(failure))
+            setError(uiErrorMessage(failure))
           }
           setBusy('')
         })()
@@ -3626,7 +3765,7 @@ window.__ModuleLoader__.load({
           setPathInput(result.path)
           if (!append) setSelected('')
         } catch (failure) {
-          setError(failure instanceof Error ? failure.message : String(failure))
+          setError(uiErrorMessage(failure))
         } finally {
           setBusy('')
         }
@@ -3693,7 +3832,7 @@ window.__ModuleLoader__.load({
             }
             closeDialog()
           } catch (failure) {
-            setError(failure instanceof Error ? failure.message : String(failure))
+            setError(uiErrorMessage(failure))
           }
           setBusy('')
         })()
@@ -3707,7 +3846,7 @@ window.__ModuleLoader__.load({
             setPendingDelete('')
             await refresh()
           } catch (failure) {
-            setError(failure instanceof Error ? failure.message : String(failure))
+            setError(uiErrorMessage(failure))
           }
           setBusy('')
         })()
@@ -3827,7 +3966,7 @@ window.__ModuleLoader__.load({
                       await call('/connections/' + host.id + '/mkdir', { method: 'POST', body: { path: target, recursive: true } })
                       await load(target, host)
                     } catch (failure) {
-                      setError(failure instanceof Error ? failure.message : String(failure))
+                      setError(uiErrorMessage(failure))
                     }
                     setBusy('')
                   })()
@@ -3914,7 +4053,7 @@ window.__ModuleLoader__.load({
                           setNewFolder(null)
                           await load(listing.path, host)
                         } catch (failure) {
-                          setError(failure instanceof Error ? failure.message : String(failure))
+                          setError(uiErrorMessage(failure))
                         }
                         setBusy('')
                       })()
@@ -3934,7 +4073,7 @@ window.__ModuleLoader__.load({
                           setNewFolder(null)
                           await load(listing.path, host)
                         } catch (failure) {
-                          setError(failure instanceof Error ? failure.message : String(failure))
+                          setError(uiErrorMessage(failure))
                         }
                         setBusy('')
                       })()
@@ -4252,7 +4391,7 @@ window.__ModuleLoader__.load({
                     setStatus('closed')
                     term.write('\r\n[process exited' + (event.code === null ? '' : ' with code ' + event.code) + ']\r\n')
                   } else if (event.type === 'error') {
-                    setError(event.message || 'terminal error')
+                    setError(uiErrorMessage(event.message || t('终端发生错误')))
                   }
                 }
               }
@@ -4262,7 +4401,7 @@ window.__ModuleLoader__.load({
           })()
           term.focus()
         } catch (failure) {
-          setError(failure instanceof Error ? failure.message : String(failure))
+          setError(uiErrorMessage(failure))
           setStatus('error')
         }
       }, [host.id, cleanup])
@@ -4408,7 +4547,7 @@ window.__ModuleLoader__.load({
                     bufferRef.current += '\n[process exited' + (event.code === null ? '' : ' with code ' + event.code) + ']\n'
                     schedule()
                   } else if (event.type === 'error') {
-                    setError(event.message || 'terminal error')
+                    setError(uiErrorMessage(event.message || t('终端发生错误')))
                   }
                 }
               }
@@ -4418,7 +4557,7 @@ window.__ModuleLoader__.load({
           })()
           setTimeout(() => viewRef.current?.focus(), 120)
         } catch (failure) {
-          setError(failure instanceof Error ? failure.message : String(failure))
+          setError(uiErrorMessage(failure))
           setStatus('error')
         }
       }, [host.id])
@@ -4509,7 +4648,7 @@ window.__ModuleLoader__.load({
           setForwards(all.forwards.filter((row) => row.connectionId === host.id))
           setError('')
         } catch (failure) {
-          setError(failure instanceof Error ? failure.message : String(failure))
+          setError(uiErrorMessage(failure))
         } finally {
           loadingRef.current = false
         }
@@ -4543,7 +4682,7 @@ window.__ModuleLoader__.load({
           await call('/forwards', { method: 'POST', body: { connectionId: host.id, remotePort: Number(port), localPort: Number(local) || 0 } })
           await load()
         } catch (failure) {
-          setError(failure instanceof Error ? failure.message : String(failure))
+          setError(uiErrorMessage(failure))
         }
         setBusy('')
       }
@@ -4554,7 +4693,7 @@ window.__ModuleLoader__.load({
           await call('/forwards/' + id, { method: 'DELETE' })
           await load()
         } catch (failure) {
-          setError(failure instanceof Error ? failure.message : String(failure))
+          setError(uiErrorMessage(failure))
         }
         setBusy('')
       }
@@ -4668,10 +4807,16 @@ window.__ModuleLoader__.load({
     // both render as "unavailable" instead of a toast.
 
     const MONITOR_SECTIONS = [
-      { key: 'cpu', label: 'CPU' },
-      { key: 'mem', label: '内存' },
-      { key: 'disk', label: '磁盘' },
+      { key: 'cpu' },
+      { key: 'mem' },
+      { key: 'disk' },
     ]
+
+    function monitorSectionLabel(key) {
+      if (key === 'cpu') return t('CPU')
+      if (key === 'mem') return t('内存')
+      return t('磁盘')
+    }
 
     const MONITOR_FALLBACK = {
       enabled: true,
@@ -4743,7 +4888,7 @@ window.__ModuleLoader__.load({
         const metric = sample[section.key]
         const percent = percentOf(metric === undefined || metric === null ? null : metric.percent)
         if (percent === null || percent < setting.threshold) continue
-        lines.push(t("{section} {value} 超过 {threshold}%", { section: (t(section.label)), value: (formatPercent(percent)), threshold: (setting.threshold) }))
+        lines.push(t("{section} {value} 超过 {threshold}%", { section: (monitorSectionLabel(section.key)), value: (formatPercent(percent)), threshold: (setting.threshold) }))
       }
       return lines
     }
@@ -4820,7 +4965,7 @@ window.__ModuleLoader__.load({
         const sub = off
           ? t('已关闭')
           : metric === null || metric === undefined ? (loading ? t('采样中…') : '—') : monitorSub(section.key, metric)
-        return monitorRow(section.key, t(section.label), percent, sub, alert)
+        return monitorRow(section.key, monitorSectionLabel(section.key), percent, sub, alert)
       })
       const clock = sample === null ? '' : clockOf(sample.sampledAt)
       return h('div', { className: 'rd-mon' },
@@ -4847,17 +4992,17 @@ window.__ModuleLoader__.load({
 
     /** `value: null` is the "custom…" row; an empty value means the built-in font. */
     const TERMINAL_FONT_PRESETS = [
-      { id: 'builtin', label: '系统默认（内置字体）', value: '' },
-      { id: 'jetbrains', label: 'JetBrains Mono', value: 'JetBrains Mono' },
-      { id: 'cascadia-mono', label: 'Cascadia Mono', value: 'Cascadia Mono' },
-      { id: 'cascadia-code', label: 'Cascadia Code', value: 'Cascadia Code' },
-      { id: 'fira-code', label: 'Fira Code', value: 'Fira Code' },
-      { id: 'maple-mono', label: 'Maple Mono', value: 'Maple Mono' },
-      { id: 'sarasa-mono-sc', label: 'Sarasa Mono SC', value: 'Sarasa Mono SC' },
-      { id: 'consolas', label: 'Consolas', value: 'Consolas' },
-      { id: 'menlo', label: 'Menlo', value: 'Menlo' },
-      { id: 'courier-new', label: 'Courier New', value: 'Courier New' },
-      { id: 'custom', label: '自定义…', value: null },
+      { id: 'builtin', value: '' },
+      { id: 'jetbrains', value: 'JetBrains Mono' },
+      { id: 'cascadia-mono', value: 'Cascadia Mono' },
+      { id: 'cascadia-code', value: 'Cascadia Code' },
+      { id: 'fira-code', value: 'Fira Code' },
+      { id: 'maple-mono', value: 'Maple Mono' },
+      { id: 'sarasa-mono-sc', value: 'Sarasa Mono SC' },
+      { id: 'consolas', value: 'Consolas' },
+      { id: 'menlo', value: 'Menlo' },
+      { id: 'courier-new', value: 'Courier New' },
+      { id: 'custom', value: null },
     ]
     const CUSTOM_FONT_ID = 'custom'
     const FALLBACK_TERMINAL_FONT = '"Cascadia Code", Consolas, ui-monospace, monospace'
@@ -5122,7 +5267,7 @@ window.__ModuleLoader__.load({
         settingsStore.error = ''
         applyTerminalAppearance(settingsStore.value.terminal)
       } catch (failure) {
-        settingsStore.error = failure instanceof Error ? failure.message : String(failure)
+        settingsStore.error = uiErrorMessage(failure)
       }
       settingsStore.loading = false
       emitSettings()
@@ -5335,10 +5480,10 @@ window.__ModuleLoader__.load({
             patch({ intervalMs: clampInt(value, 10, 300, 30) * 1000 })
           }, off),
         ),
-        MONITOR_SECTIONS.map((section) => settingsRow(t("{section} 告警阈值（1–100）", { section: (t(section.label)) }),
+        MONITOR_SECTIONS.map((section) => settingsRow(t("{section} 告警阈值（1–100）", { section: (monitorSectionLabel(section.key)) }),
           h('div', { className: 'rd-set-pair' },
             settingsCheckbox('monitor.' + section.key + '.enabled', setting[section.key].enabled !== false,
-              (checked) => patchSection(section.key, { enabled: checked }), off, t("{section} 告警阈值", { section: (t(section.label)) })),
+              (checked) => patchSection(section.key, { enabled: checked }), off, t("{section} 告警阈值", { section: (monitorSectionLabel(section.key)) })),
             settingsNumber('monitor.' + section.key + '.threshold', setting[section.key].threshold, 1, 100, 1, (value) => {
               patchSection(section.key, { threshold: clampInt(value, 1, 100, MONITOR_FALLBACK[section.key].threshold) })
             }, off || setting[section.key].enabled === false),
@@ -5372,7 +5517,7 @@ window.__ModuleLoader__.load({
             pinned,
           })
         } catch (failure) {
-          setError(failure instanceof Error ? failure.message : String(failure))
+          setError(uiErrorMessage(failure))
         } finally {
           setBusy(false)
         }
@@ -5394,7 +5539,7 @@ window.__ModuleLoader__.load({
             h('span', { className: 'rd-set-desc' }, text.length + ' / 500')),
           h('div', { className: 'rd-set-control' },
             h('select', { value: kind, onChange: (event) => setKind(event.target.value) },
-              ...[['fact', '事实'], ['preference', '偏好'], ['command', '命令'], ['caution', '注意事项'], ['decision', '决定']].map(([value, label]) => h('option', { key: value, value }, label)))),
+              ...[['fact', '事实'], ['preference', '偏好'], ['command', '命令'], ['caution', '注意事项'], ['decision', '决定']].map(([value]) => h('option', { key: value, value }, memoryKindLabel(value))))),
         ),
         h('div', { className: 'rd-set-row' },
           h('div', { className: 'rd-set-textcol' },
@@ -5467,7 +5612,7 @@ window.__ModuleLoader__.load({
         try {
           await chooseFixedDirectory()
         } catch (failure) {
-          setError(failure instanceof Error ? failure.message : String(failure))
+          setError(uiErrorMessage(failure))
         }
       }
       const setMode = (mode) => {
@@ -5529,11 +5674,11 @@ window.__ModuleLoader__.load({
               h('div', { className: 'rd-set-textcol', style: { minWidth: 0 } },
                 h('span', { className: 'rd-set-label', style: { overflowWrap: 'anywhere' } }, item.name),
                 h('span', { className: 'rd-set-desc' }, [
-                  item.source,
+                  downloadSourceLabel(item.source),
                   formatDownloadBytes(item.bytes || 0),
                   item.path,
-                  item.at ? new Date(item.at).toLocaleString() : '',
-                  item.error,
+                  item.at ? new Date(item.at).toLocaleString(uiLocale()) : '',
+                  item.error ? uiErrorMessage(item.error) : '',
                 ].filter(Boolean).join(' · '))),
               h('span', { className: 'rd-set-value' }, stateLabel(item.state)),
             )))
@@ -5553,7 +5698,7 @@ window.__ModuleLoader__.load({
         try {
           setData(await call('/memory/plugin'))
         } catch (failure) {
-          setError(failure instanceof Error ? failure.message : String(failure))
+          setError(uiErrorMessage(failure))
         } finally {
           setLoading(false)
         }
@@ -5567,7 +5712,7 @@ window.__ModuleLoader__.load({
           await load()
           await refresh()
         } catch (failure) {
-          setError(failure instanceof Error ? failure.message : String(failure))
+          setError(uiErrorMessage(failure))
         } finally {
           setBusy(false)
         }
@@ -5653,13 +5798,24 @@ window.__ModuleLoader__.load({
       )
     }
 
+    function formatMemoryResources(resources) {
+      if (resources === null || resources === undefined) return ''
+      if (typeof resources === 'object') {
+        const parts = []
+        if (Number.isFinite(resources.cpuCores)) parts.push(t('{n} 核', { n: resources.cpuCores }))
+        if (Number.isFinite(resources.memoryGb)) parts.push(resources.memoryGb + ' GB')
+        return parts.join(' · ')
+      }
+      return String(resources).replace(/(\\d+(?:\\.\\d+)?)\\s*核/g, (_match, count) => t('{n} 核', { n: count }))
+    }
+
     function MemoryBriefCard({ title, brief }) {
       const data = brief && brief.data && typeof brief.data === 'object' ? brief.data : null
       const rows = []
       if (data && data.os) rows.push([t('系统'), data.os])
-      if (data && data.resources) rows.push([t('资源'), data.resources])
+      if (data && data.resources) rows.push([t('资源'), formatMemoryResources(data.resources)])
       if (data && data.shell) rows.push([t('Shell'), data.shell])
-      if (data && Array.isArray(data.tools) && data.tools.length > 0) rows.push([t('工具'), data.tools.join('、')])
+      if (data && Array.isArray(data.tools) && data.tools.length > 0) rows.push([t('工具'), data.tools.join(uiSeparator('、'))])
       if (data && data.git && data.git.remote) rows.push([t('Git'), data.git.remote])
       if (data && data.vcs) rows.push([t('版本控制'), data.vcs])
       if (data && data.stack) rows.push([t('技术栈'), data.stack])
@@ -5708,7 +5864,7 @@ window.__ModuleLoader__.load({
           h('div', { className: 'rd-set-textcol' },
             h('span', { className: 'rd-set-label' }, title),
             h('span', { className: 'rd-set-desc' }, kindLabel)),
-          h('span', { className: 'rd-set-desc' }, brief && brief.generatedAt ? new Date(brief.generatedAt).toLocaleString() : t('尚未生成'))),
+          h('span', { className: 'rd-set-desc' }, brief && brief.generatedAt ? new Date(brief.generatedAt).toLocaleString(uiLocale()) : t('尚未生成'))),
         rows.length > 0
           ? rows.map(([label, value]) => h('div', { className: 'rd-set-row', key: label, style: { minHeight: 30, alignItems: 'flex-start' } },
               h('span', { className: 'rd-set-desc' }, label),
@@ -5781,7 +5937,7 @@ window.__ModuleLoader__.load({
             workspacePaths.map((path) => '&wp=' + encodeURIComponent(path)).join('')
           setData(await call(query))
         } catch (failure) {
-          setError(failure instanceof Error ? failure.message : String(failure))
+          setError(uiErrorMessage(failure))
         } finally {
           setLoading(false)
         }
@@ -5820,7 +5976,7 @@ window.__ModuleLoader__.load({
           await load()
           if (enabled) await refreshBrief()
         } catch (failure) {
-          setError(failure instanceof Error ? failure.message : String(failure))
+          setError(uiErrorMessage(failure))
         } finally {
           setBusy(false)
         }
@@ -5835,7 +5991,7 @@ window.__ModuleLoader__.load({
           })
           setData(result)
         } catch (failure) {
-          setError(failure instanceof Error ? failure.message : String(failure))
+          setError(uiErrorMessage(failure))
         } finally {
           setBusy(false)
         }
@@ -5862,7 +6018,7 @@ window.__ModuleLoader__.load({
                 ...workspaces.map((item) => h('option', { key: item.path, value: item.path }, item.title || item.folder || item.path)))),
           ),
           !masterEnabled
-            ? h('div', { className: 'rd-inline-note' }, t('远程记忆的全局开关尚未开启，请先在远端工作台设置中启用。'))
+            ? h('div', { className: 'rd-inline-note' }, t('远程记忆的全局开关尚未开启，请先在远程工作台设置中启用。'))
             : h('div', { className: 'rd-set-row' },
                 h('div', { className: 'rd-set-textcol' },
                   h('span', { className: 'rd-set-label' }, t('启用此机器的记忆')),
@@ -5930,6 +6086,7 @@ window.__ModuleLoader__.load({
         // the whole UI without a reload.
         store.languageRevision += 1
         emit()
+        notifyDownloads()
       }
 
       React.useEffect(() => () => {
@@ -6031,7 +6188,7 @@ window.__ModuleLoader__.load({
       return h('div', { className: 'rd-set' },
         h('div', { className: 'rd-set-head' },
           h('div', { className: 'rd-set-headtext' },
-            h('div', { className: 'rd-set-headtitle' }, t('远端工作台')),
+            h('div', { className: 'rd-set-headtitle' }, t('远程工作台')),
             h('div', { className: 'rd-set-desc' }, t('终端外观、服务器状态监控与传输上限；改动即时生效。')),
           ),
           statusText.length > 0
@@ -6105,8 +6262,8 @@ window.__ModuleLoader__.load({
                 onChange: (event) => pickUiLanguage(event.target.value),
               },
                 h('option', { value: 'auto' }, uiLangCopy('auto')),
-                h('option', { value: 'zh' }, '中文'),
-                h('option', { value: 'en' }, 'English'),
+                h('option', { value: 'zh' }, uiLangCopy('zh')),
+                h('option', { value: 'en' }, uiLangCopy('en')),
               ),
             ),
             uiLangCopy('hint'),
@@ -6137,9 +6294,9 @@ window.__ModuleLoader__.load({
       if (view === 'settings') {
         return h('div', { className: 'rd-console' },
           h('div', { className: 'rd-ctop' },
-            h('button', { className: 'rd-btn ghost', onClick: () => { store.consoleView = 'console'; emit() } }, h(Icon, { name: 'arrowleft', size: 13 }), '返回'),
-            h('span', { className: 't' }, '设置'),
-            h('span', { className: 's' }, PRODUCT_NAME),
+            h('button', { className: 'rd-btn ghost', onClick: () => { store.consoleView = 'console'; emit() } }, h(Icon, { name: 'arrowleft', size: 13 }), t('返回')),
+            h('span', { className: 't' }, t('设置')),
+            h('span', { className: 's' }, productName()),
           ),
           h(RemoteDeckSettings, { state }),
         )
@@ -6191,7 +6348,7 @@ window.__ModuleLoader__.load({
             await call('/connections/' + host.id + '/action', { method: 'POST', body: { action } })
             await refresh()
           } catch (failure) {
-            store.notice = failure instanceof Error ? failure.message : String(failure)
+            store.notice = uiErrorMessage(failure)
           }
           store.busy = ''
           emit()
@@ -6457,7 +6614,7 @@ window.__ModuleLoader__.load({
         await call('/connections/' + id + '/auto-connect', { method: 'POST', body: { enabled } })
         await refresh()
       } catch (failure) {
-        store.notice = failure instanceof Error ? failure.message : String(failure)
+        store.notice = uiErrorMessage(failure)
         emit()
       }
     }
@@ -7074,7 +7231,7 @@ window.__ModuleLoader__.load({
           : 'HTTP ' + response.status
         return { ok: false, exists: code === 'EXISTS', message: code.length > 0 ? code + '：' + detail : detail }
       } catch (failure) {
-        return { ok: false, message: failure instanceof Error ? failure.message : String(failure) }
+        return { ok: false, message: uiErrorMessage(failure) }
       }
     }
 
@@ -7413,7 +7570,7 @@ window.__ModuleLoader__.load({
             failures += 1
             resuming = true
             showProgress()
-            const reason = failure instanceof Error ? failure.message : String(failure)
+            const reason = uiErrorMessage(failure)
             if (failures >= UPLOAD_RETRY_LIMIT) {
               // Nothing reached the remote, so there is nothing worth resuming;
               // a partial upload keeps its record for the next attempt.
@@ -7468,7 +7625,7 @@ window.__ModuleLoader__.load({
             if (cancelled()) return cancelledResult
             failures += 1
             if (failures >= UPLOAD_RETRY_LIMIT) {
-              const reason = failure instanceof Error ? failure.message : String(failure)
+              const reason = uiErrorMessage(failure)
               return { ok: false, message: t("{name} 收尾失败 {count} 次：{reason}", { name: (name), count: (UPLOAD_RETRY_LIMIT), reason: (reason) }) }
             }
             await uploadWait(uploadRetryDelay(failures), signal)
@@ -7515,7 +7672,7 @@ window.__ModuleLoader__.load({
           }
         } catch (failure) {
           setBusy(false)
-          setNote(t("创建目录失败：{message}", { message: ((failure instanceof Error ? failure.message : String(failure))) }))
+          setNote(t("创建目录失败：{message}", { message: ((uiErrorMessage(failure))) }))
           return
         }
         setBusy(false)
@@ -7908,7 +8065,7 @@ window.__ModuleLoader__.load({
               cancelled(id)
               return
             }
-            fail(id, failure instanceof Error ? failure.message : String(failure))
+            fail(id, uiErrorMessage(failure))
           }
         })()
         return id
@@ -8217,8 +8374,6 @@ window.__ModuleLoader__.load({
       [/\.rs$/i, 'rust'],
       [/\.go$/i, 'go'],
     ]
-    const CM_MODE_FALLBACK_TEXT = '未加载到编辑器组件'
-
     /** CodeMirror mode for a path; null means plain text. */
     function editorModeFor(filePath) {
       const name = editorBaseName(filePath)
@@ -8745,7 +8900,7 @@ window.__ModuleLoader__.load({
         + (eolLabel.length > 0 ? ' ' + eolLabel : '')
         + (savedAt.length > 0 ? ' ' + clockOf(savedAt) : '')
         + (readonly ? t(' · 只读（编码无法无损写回）') : '')
-        + (engine === 'fallback' ? ' · ' + t(CM_MODE_FALLBACK_TEXT) : '')
+        + (engine === 'fallback' ? ' · ' + t('未加载到编辑器组件') : '')
 
       // A console-opened tab has a connection but no session; only a missing
       // file path is fatal there.
@@ -8946,7 +9101,7 @@ window.__ModuleLoader__.load({
             setAnchor('')
           }
         } catch (failure) {
-          setError(failure instanceof Error ? failure.message : String(failure))
+          setError(uiErrorMessage(failure))
         } finally {
           setLoading(false)
           setLoadingMore(false)
@@ -9183,7 +9338,7 @@ window.__ModuleLoader__.load({
           }
           void load(currentDir)
         } catch (failure) {
-          const message = failure instanceof Error ? failure.message : String(failure)
+          const message = uiErrorMessage(failure)
           const code = failure !== null && failure !== undefined && typeof failure.code === 'string' ? failure.code : ''
           setActionPrompt({ ...actionPrompt, error: describeError(code, message) })
         }
@@ -9265,7 +9420,7 @@ window.__ModuleLoader__.load({
             tasks.cancelled(id)
             return
           }
-          const message = failure instanceof Error ? failure.message : String(failure)
+          const message = uiErrorMessage(failure)
           tasks.fail(id, message)
           pushNotice(t('操作失败'), message)
         }
@@ -9360,7 +9515,7 @@ window.__ModuleLoader__.load({
           } catch (failure) {
             if (controller !== null && controller.signal.aborted) break
             failed += 1
-            if (firstError.length === 0) firstError = failure instanceof Error ? failure.message : String(failure)
+            if (firstError.length === 0) firstError = uiErrorMessage(failure)
           }
           tasks.progress(id, done, list.length)
         }
@@ -10182,7 +10337,7 @@ window.__ModuleLoader__.load({
         ctx.slots.register({ name: 'sidebar.right.pane.tab.title', key: REMOTE_FILES_ID }, RemoteFilesTitle),
       ))
       offs.push(ctx.slots.inject('settings.section', () =>
-        ctx.slots.register({ name: 'settings.section', id: 'remote-deck', order: 30, label: () => t('远端工作台') }, RemoteDeckSettings),
+        ctx.slots.register({ name: 'settings.section', id: 'remote-deck', order: 30, label: () => t('远程工作台') }, RemoteDeckSettings),
       ))
       offs.push(ctx.slots.inject('main', () =>
         ctx.slots.register({ name: 'main', key: 'remote-deck' }, Console),

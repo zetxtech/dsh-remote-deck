@@ -86,13 +86,18 @@ test('multi-repo brief lists subrepos and omits volatile disk/branch facts', () 
   assert.doesNotMatch(lines.join('\n'), /GB free|branch|HEAD/)
 })
 
-test('machine brief has no live disk usage', () => {
+test('machine brief formats structured resources without locale-specific units', () => {
   const lines = formatMachineBrief({
     os: 'AlmaLinux 9.7 · Linux 5.14 · x86_64',
-    resources: '4 核 · 11 GB',
+    resources: { cpuCores: 4, memoryGb: 11 },
     tools: ['node 20.11', 'git 2.43'],
     shell: '/bin/bash',
   })
-  assert.match(lines.join('\n'), /4 核 · 11 GB/)
+  assert.match(lines.join('\n'), /4 cores · 11 GB/)
   assert.doesNotMatch(lines.join('\n'), /free|used|disk/i)
+})
+
+test('machine brief still reads legacy resource summaries', () => {
+  const lines = formatMachineBrief({ resources: '4 核 · 11 GB' })
+  assert.match(lines.join('\n'), /4 核 · 11 GB/)
 })
