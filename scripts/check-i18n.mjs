@@ -45,8 +45,8 @@ if (hasHan(readme)) problems.push('README.md contains Chinese text')
 if (hasHan(detail)) problems.push('DETAIL.en.md contains Chinese text')
 if (!hasHan(chineseReadme)) problems.push('README.zh-CN.md is missing Chinese user documentation')
 if (!hasHan(chineseDetail)) problems.push('DETAIL.zh.md is missing Chinese user documentation')
-if (hasHan(metadata.meta.title) || hasHan(metadata.meta.description)) problems.push('locale/en.json metadata contains Chinese text')
-if (!hasHan(chineseMetadata.meta.title) || !hasHan(chineseMetadata.meta.description)) problems.push('locale/zh.json metadata is missing Chinese text')
+if (metadata.meta.title !== 'DSH Remote Deck' || hasHan(metadata.meta.description)) problems.push('locale/en.json must use the DSH Remote Deck title and an English description')
+if (chineseMetadata.meta.title !== 'DSH Remote Deck' || !hasHan(chineseMetadata.meta.description)) problems.push('locale/zh.json must use the DSH Remote Deck title and a Chinese description')
 if (metadata.meta.detail !== 'DETAIL.en.md') problems.push('locale/en.json must reference DETAIL.en.md')
 if (chineseMetadata.meta.detail !== 'DETAIL.zh.md') problems.push('locale/zh.json must reference DETAIL.zh.md')
 if (!packageJson.files.includes('README.zh-CN.md')) problems.push('package.json files is missing README.zh-CN.md')
@@ -55,7 +55,7 @@ if (!packageJson.files.includes('DETAIL.en.md') || !packageJson.files.includes('
 for (const [index, document] of userDocs.entries()) {
   if (internalTerms.test(document)) problems.push('User documentation contains internal Agent or process-management details at document index ' + index)
 }
-if (/(^|[^A-Za-z0-9])Remote Deck($|[^A-Za-z0-9])/.test(readme + detail)) problems.push('English user documentation uses the old product name Remote Deck')
+if (/(?<!DSH )\bRemote Deck\b/.test(readme + detail)) problems.push('English user documentation uses the old product name Remote Deck')
 
 const localeGuide = read('locale/README.md')
 const parameterized = keys.filter((key) => /\{\w+\}/.test(key)).length

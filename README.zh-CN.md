@@ -1,4 +1,4 @@
-# 远程工作台
+# DSH Remote Deck
 
 [简体中文] · [English](README.md)
 

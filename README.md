@@ -1,10 +1,10 @@
-# Remote Workbench
+# DSH Remote Deck
 
 [English] · [Chinese](README.zh-CN.md)
 
 **Work on remote servers directly from DSH—without moving projects to your local machine.**
 
-Remote Workbench connects DSH to SSH hosts and registers remote project folders as workspaces. The model can read, edit and search files on the remote machine, run development commands, and use its terminal and port forwarding. Your projects stay on their servers, while local workspaces and multiple remote machines remain available in the same DSH environment.
+DSH Remote Deck connects DSH to SSH hosts and registers remote project folders as workspaces. The model can read, edit and search files on the remote machine, run development commands, and use its terminal and port forwarding. Your projects stay on their servers, while local workspaces and multiple remote machines remain available in the same DSH environment.
 
 - **Work directly in remote projects.** Register an existing folder as a DSH workspace; file operations, code search and commands run on the selected host.
 - **Combine local and remote work.** Use local projects and multiple SSH machines in one DSH environment without changing your existing conversations or workflow.
@@ -15,7 +15,7 @@ Remote Workbench connects DSH to SSH hosts and registers remote project folders 
 
 | Console | Quick panel |
 | --- | --- |
-| ![Remote Workbench console](docs/design/v2/03.png) | ![SSH quick panel](docs/design/v2/01.png) |
+| ![DSH Remote Deck console](docs/design/v2/03.png) | ![SSH quick panel](docs/design/v2/01.png) |
 
 | Session identity | Add a machine |
 | --- | --- |
@@ -100,7 +100,7 @@ Text files open in the remote editor. Auto-save and recoverable drafts help pres
 
 Local and remote downloads share one progress panel. It shows progress, transfer speed and remaining time, and lets you cancel a download or review recent results.
 
-By default, DSH asks where to save each download. To reuse a destination, open **Settings → Remote Workbench → Download management** and choose a fixed folder.
+By default, DSH asks where to save each download. To reuse a destination, open **Settings → DSH Remote Deck → Download management** and choose a fixed folder.
 
 ### Terminal, ports and monitoring
 
@@ -112,9 +112,9 @@ Automatic port discovery uses `ss` or `netstat` on the remote host. Manual forwa
 
 ### Remote Memory
 
-Remote Memory is optional and off by default. Enable it in **Settings → Remote Workbench → Remote Memory**, then enable memory for each machine where you want to use it.
+Remote Memory is optional and off by default. Enable it in **Settings → DSH Remote Deck → Remote Memory**, then enable memory for each machine where you want to use it.
 
-You can keep shared notes for all machines, machine-specific notes, and notes for individual workspaces. Remote Workbench can also summarize the server environment and project structure. Relevant summaries and notes are then available to conversations in the enabled remote workspace.
+You can keep shared notes for all machines, machine-specific notes, and notes for individual workspaces. DSH Remote Deck can also summarize the server environment and project structure. Relevant summaries and notes are then available to conversations in the enabled remote workspace.
 
 Memory data is stored in the local DSH data directory.
 
@@ -141,7 +141,7 @@ The background-task list is cleared when DSH restarts. A remote process that was
 
 ## Moving from dsh-remote-ssh
 
-On first launch, Remote Workbench can reuse connections and credentials from `dsh-remote-ssh` and restore existing remote workspace registrations. After confirming that your workspaces are available, disable the old plugin. Do not enable both plugins in the same DSH profile.
+On first launch, DSH Remote Deck can reuse connections and credentials from `dsh-remote-ssh` and restore existing remote workspace registrations. After confirming that your workspaces are available, disable the old plugin. Do not enable both plugins in the same DSH profile.
 
 ## License
 

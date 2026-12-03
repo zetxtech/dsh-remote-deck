@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "远程工作台",
+    "title": "DSH Remote Deck",
     "description": "让 DSH 直接在 SSH 服务器上的项目中工作：远端文件读写、代码搜索和命令执行均在服务器完成，并集成终端、端口转发、下载管理与远程记忆。",
     "detail": "DETAIL.zh.md"
   }

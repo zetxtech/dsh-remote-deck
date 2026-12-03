@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Remote Workbench",
+    "title": "DSH Remote Deck",
     "description": "Work on SSH-hosted projects directly from DSH. Read, edit and search remote files, run commands, use remote terminals and port forwarding, and keep project context with optional Remote Memory.",
     "detail": "DETAIL.en.md"
   }

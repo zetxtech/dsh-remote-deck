@@ -3,7 +3,7 @@
   "version": "1.47.0",
   "private": false,
   "type": "module",
-  "description": "Work on SSH-hosted projects directly from DSH. Read, edit and search remote files, run commands, use remote terminals and port forwarding, and keep project context with optional Remote Memory.",
+  "description": "DSH Remote Deck brings SSH-hosted projects into DSH workspaces, with remote files, terminals, port forwarding, downloads, server monitoring and optional Remote Memory.",
   "keywords": [
     "dsh",
     "dsh-plugin",

@@ -1,4 +1,4 @@
-# Remote Workbench
+# DSH Remote Deck
 
 Work on SSH-hosted projects directly from DeepSeek Harness (DSH). Once a remote folder is registered as a workspace, the model can read, edit and search its files, run development commands, and use a remote terminal and port forwarding. Projects stay on their servers while local and remote workspaces remain available in the same DSH environment.
 
