@@ -25,8 +25,6 @@ Remote Workbench connects DSH to SSH hosts and registers remote project folders 
 | --- | --- |
 | ![Create a remote workspace](docs/design/v2/04.png) | ![Remote terminal and port forwarding](docs/design/v2/06.png) |
 
-The images are rendered from the sanitized design mockups in `docs/design/v2/`. Host names, addresses and paths shown in them are demonstration data (`dev-box`, `203.0.113.10`, `/srv/demo-app`).
-
 ## Get started
 
 ### 1. Install the plugin
