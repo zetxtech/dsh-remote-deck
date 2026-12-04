@@ -3,7 +3,7 @@
   "version": "1.47.0",
   "private": false,
   "type": "module",
-  "description": "DSH Remote Deck brings SSH-hosted projects into DSH workspaces, with remote files, terminals, port forwarding, downloads, server monitoring and optional Remote Memory.",
+  "description": "Agent-driven SSH workspaces for DSH, with automatic service forwarding, browser access, environment-aware Remote Memory and integrated remote development tools.",
   "keywords": [
     "dsh",
     "dsh-plugin",

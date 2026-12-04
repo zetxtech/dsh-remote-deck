@@ -4,7 +4,14 @@ All notable changes to Remote Deck are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.47.0] - 2026-12-04
+
+### Added
+- Agent-created SSH forwards now open their local service URL in DSH's built-in browser.
+- Machine profiles identify Linux and macOS and collect memory information using each platform's native interface.
+
+### Fixed
+- macOS machine profiles no longer label Darwin kernels as Linux or omit physical memory.
 
 ### Changed
 - Use the bottom SSH capsule as the single persistent sidebar entry point; remove the duplicate sidebar navigation item and add a return-to-conversation action in the console.

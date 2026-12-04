@@ -45,6 +45,7 @@ function harness(options = {}) {
     },
   }
   const resolveCalls = []
+  const browserCalls = []
   const spec = portForwardToolSpec({
     resolveSession: async (given) => {
       resolveCalls.push(given)
@@ -53,8 +54,13 @@ function harness(options = {}) {
     },
     forwards,
     hostNameFor: (connectionId) => (options.hostNames ?? { 'conn-1': 'devbox' })[connectionId],
+    openBrowser: options.openBrowser === false ? undefined : (url) => {
+      browserCalls.push(url)
+      if (options.openBrowserError !== undefined) throw options.openBrowserError
+      return { id: 'open-1' }
+    },
   })
-  return { spec, calls, resolveCalls }
+  return { spec, calls, resolveCalls, browserCalls }
 }
 
 const run = (spec, args) => spec.execute(args, exec)
@@ -203,18 +209,32 @@ test('detect reports an empty host', async () => {
   assert.deepEqual(result, { text: 'no listening ports detected on devbox', exitCode: 0 })
 })
 
-test('start forwards the port and reports id, url, persistence and how to stop', async () => {
-  const { spec, calls } = harness()
+
+test('start forwards the port and asks DSH to open the browser', async () => {
+  const { spec, calls, browserCalls } = harness()
   const result = await run(spec, { action: 'start', remotePort: 8000 })
   assert.equal(result.exitCode, 0)
   assert.deepEqual(calls.start, [{ connectionId: 'conn-1', remotePort: 8000, localPort: 0 }])
   assert.match(result.text, /port 8000 -> 127\.0\.0\.1:41234/)
   assert.match(result.text, /URL: http:\/\/127\.0\.0\.1:41234/)
+  assert.match(result.text, /asked to open this forwarded service/)
+  assert.deepEqual(browserCalls, ['http://127.0.0.1:41234'])
   assert.match(result.text, /id: fwd-1/)
   assert.match(result.text, /rebuilt automatically/i)
   assert.match(result.text, /console/i)
   assert.match(result.text, /action:"stop" id:"fwd-1"/)
 })
+test('start remains successful when the browser bridge is unavailable', async () => {
+  const { spec, calls, browserCalls } = harness({ openBrowserError: new Error('browser unavailable') })
+  const result = await run(spec, { action: 'start', remotePort: 8000 })
+
+  assert.equal(result.exitCode, 0)
+  assert.deepEqual(calls.start, [{ connectionId: 'conn-1', remotePort: 8000, localPort: 0 }])
+  assert.deepEqual(browserCalls, ['http://127.0.0.1:41234'])
+  assert.doesNotMatch(result.text, /asked to open this forwarded service/)
+})
+
+
 
 test('start passes localPort through and treats 0/omitted/null as random', async () => {
   const explicit = harness()

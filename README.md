@@ -2,14 +2,16 @@
 
 [English] · [Chinese](README.zh-CN.md)
 
-**Work on remote servers directly from DSH—without moving projects to your local machine.**
+**Let your agent work on remote projects—and bring machine context, project knowledge and running services into DSH.**
 
-DSH Remote Deck connects DSH to SSH hosts and registers remote project folders as workspaces. The model can read, edit and search files on the remote machine, run development commands, and use its terminal and port forwarding. Your projects stay on their servers, while local workspaces and multiple remote machines remain available in the same DSH environment.
+DSH Remote Deck connects real project folders on SSH hosts to DSH workspaces. Your agent can work with remote files and commands in its existing conversations. When a remote web service needs to be accessed, the agent can detect its listening port, create a local SSH forward and open the service in DSH's built-in browser. With Remote Memory enabled, machine and project details are collected into context and combined with notes for later sessions.
 
-- **Work directly in remote projects.** Register an existing folder as a DSH workspace; file operations, code search and commands run on the selected host.
-- **Combine local and remote work.** Use local projects and multiple SSH machines in one DSH environment without changing your existing conversations or workflow.
-- **Everything needed for remote development.** Manage files, edit code, transfer downloads, open terminals, forward ports, monitor servers and keep project context with Remote Memory.
-- **Built on standard SSH.** The remote host only needs an SSH server and Bash—no additional agent or resident service.
+- **Agent-driven service access.** Detect remote service ports, create SSH forwards and open the service in DSH's built-in browser. Local ports are allocated automatically, and forwards return after SSH reconnects.
+- **Automatic machine and project profiles.** With Remote Memory enabled, identify the operating system, resources and development tools; scan repositories, technology stacks, project documentation and common run commands.
+- **Remote Memory across sessions.** Keep plugin-wide, machine-specific and workspace-specific knowledge, combined with automatically generated environment summaries.
+- **Native DSH terminal integration.** Detect available remote shells and make the right shell available in DSH's terminal for each workspace.
+- **Reliable remote file workflows.** Preserve text encoding and line endings, recover editor drafts, resume large uploads, and manage local and remote downloads together.
+- **Built on standard SSH.** Remote hosts need an SSH server and Bash; no additional agent or resident service is required.
 
 ## Screens
 
@@ -35,7 +37,13 @@ DSH Remote Deck connects DSH to SSH hosts and registers remote project folders a
 dsh plugin add dsh-remote-deck
 ~~~
 
-To install the latest code from GitHub, including changes that have not yet been published to npm:
+To pin a specific published version, use an npm version selector:
+
+~~~sh
+dsh plugin add dsh-remote-deck@1.47.0
+~~~
+
+To test repository code that has not been published to npm yet, install from GitHub:
 
 ~~~sh
 dsh plugin add git+https://github.com/zetxtech/dsh-remote-deck.git
@@ -47,7 +55,7 @@ If GitHub access is unreliable on your network, use a GitHub proxy:
 dsh plugin add "git+https://ghproxy.laiyouxi.com/https://github.com/zetxtech/dsh-remote-deck.git"
 ~~~
 
-The npm command installs the latest published release; the GitHub command installs the repository's current default branch.
+The npm command installs the latest published release; the versioned npm command pins a release; the GitHub command installs code that has not been published yet.
 
 After installation, quit DSH completely and start it again. The **SSH** chip will appear at the bottom of the sidebar.
 
@@ -94,27 +102,37 @@ Use **Back to conversation** to return to the DSH conversation you were working 
 
 In a remote workspace, open **Remote Files** in the right sidebar to browse the current remote folder. You can upload and download files or folders, create items, rename, move, copy and delete them, select multiple items, show hidden files and preview supported file types.
 
-Text files open in the remote editor. Auto-save and recoverable drafts help preserve changes while you work.
+Text files open in the remote editor. It supports auto-save and recoverable drafts, recognizes common text encodings and preserves the file's original line endings. Before saving, it checks whether the remote file has changed so a newer version is not silently overwritten.
 
-### Downloads
+### File transfers and downloads
 
-Local and remote downloads share one progress panel. It shows progress, transfer speed and remaining time, and lets you cancel a download or review recent results.
+Large uploads are sent in chunks. If a connection drops or the page is reloaded, you can select the same source file again and continue from the bytes already received. Before a directory download starts, its file count, size and unreadable entries are checked. When an upload fails, you can skip the file, skip its folder or stop the task.
 
-By default, DSH asks where to save each download. To reuse a destination, open **Settings → DSH Remote Deck → Download management** and choose a fixed folder.
+Local and remote downloads share one progress panel. It shows progress, transfer speed and remaining time, and lets you cancel a download or review recent history. By default, DSH asks where to save each download. To reuse a destination, open **Settings → DSH Remote Deck → Download management** and choose a fixed folder.
 
-### Terminal, ports and monitoring
+### Agent-driven service forwarding and browser access
 
-- Open a remote terminal from the quick panel or the console. The terminal supports interactive programs, keyboard input and paste.
-- In **Ports**, choose a detected listening port or enter the remote and local ports manually. Saved forwards are restored when the SSH connection reconnects.
-- The server overview reports CPU, memory and disk usage. You can enable or disable individual metrics and adjust alert thresholds in settings.
+In a remote workspace, the agent can detect listening service ports on the current host, allocate an available local port and create an SSH forward, then open the URL in DSH's built-in browser. After starting a remote web service such as Jupyter, TensorBoard or Vite, you do not need to open the port panel, create the mapping or copy the URL yourself.
 
-Automatic port discovery uses `ss` or `netstat` on the remote host. Manual forwarding remains available if neither command is installed.
+Agent-created forwards are saved and restored after an SSH reconnect. They appear in the console's **Ports** tab and are counted in the machine status shown at the top of the conversation. Forwards listen only on the local loopback address `127.0.0.1`; they are not exposed to the LAN. You can also create, inspect and stop forwards manually from the console.
+
+Port detection requires `ss` or `netstat` on the remote host. If neither is available, the agent can forward a known port directly, or you can enter it in the console.
+
+### Native DSH terminal and server monitoring
+
+Remote workspaces use the SSH connection to open a PTY on the remote host. DSH Remote Deck detects available Bash, Zsh, Fish, Dash, Ksh and Sh shells and adds them to DSH's native terminal shell menu. Local workspaces continue to use the local terminal.
+
+The server overview reports CPU, memory and disk usage. You can adjust monitoring options, refresh intervals and alert thresholds in settings.
+
+### Automatic machine and project profiles
+
+When Remote Memory is enabled, DSH Remote Deck can identify the server's operating system, kernel, CPU and memory, along with common development tools such as Node.js, Python, Docker and Git. In a workspace, it scans repositories, technology stacks, project documentation and common run commands. A workspace fingerprint is used to refresh the summary when the project structure changes.
 
 ### Remote Memory
 
 Remote Memory is optional and off by default. Enable it in **Settings → DSH Remote Deck → Remote Memory**, then enable memory for each machine where you want to use it.
 
-You can keep shared notes for all machines, machine-specific notes, and notes for individual workspaces. DSH Remote Deck can also summarize the server environment and project structure. Relevant summaries and notes are then available to conversations in the enabled remote workspace.
+Memory has three scopes: plugin-wide notes for conventions shared by remote machines, machine notes for a specific server, and workspace notes for an individual project. Automatically generated machine and project summaries are combined with relevant notes and supplied to the agent for the current workspace. The agent can also search, save, update and archive notes.
 
 Memory data is stored in the local DSH data directory.
 

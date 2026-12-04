@@ -9009,6 +9009,10 @@ window.__ModuleLoader__.load({
     let sidebarRightHandle = null
     const setSidebarRightService = (value) => { sidebarRightHandle = value }
     const sidebarRightService = () => sidebarRightHandle
+    let sidebarRightTabsHandle = null
+    const setSidebarRightTabsService = (value) => { sidebarRightTabsHandle = value }
+    const sidebarRightTabsService = () => sidebarRightTabsHandle
+
 
     /**
      * The built-in 工作区文件 page offers an action slot for its current
@@ -10278,11 +10282,53 @@ window.__ModuleLoader__.load({
         const retry = setInterval(() => {
           if (!store.ready && boot() !== null) void refresh()
         }, 3000)
+        let openingBrowserRequests = false
+        const openBrowserRequests = async () => {
+          if (openingBrowserRequests || document.visibilityState === 'hidden') return
+          const sidebar = sidebarRightService()
+          if (sidebar === null || typeof sidebar.openTab !== 'function') return
+          try {
+            const tabTypes = sidebarRightTabsService()
+            if (tabTypes === null || typeof tabTypes.get !== 'function' || tabTypes.get('browser') === undefined) return
+          } catch {
+            return
+          }
+          openingBrowserRequests = true
+          try {
+            const response = await call('/browser-open')
+            for (const request of Array.isArray(response.requests) ? response.requests : []) {
+              if (typeof request.id !== 'string' || typeof request.url !== 'string') continue
+              let target
+              try {
+                const url = new URL(request.url)
+                if (url.protocol !== 'http:' || url.hostname !== '127.0.0.1') continue
+                const port = Number(url.port)
+                if (!Number.isInteger(port) || port < 1 || port > 65535) continue
+                target = url.toString()
+              } catch {
+                continue
+              }
+              try {
+                await sidebar.openTab('browser', { params: { url: target } })
+                await call('/browser-open/ack', { method: 'POST', body: { id: request.id } })
+              } catch {
+                break
+              }
+            }
+          } catch {
+            /* the browser bridge is optional until DSH exposes its tab service */
+          } finally {
+            openingBrowserRequests = false
+          }
+        }
+        void openBrowserRequests()
+        const browserOpenTimer = setInterval(() => { void openBrowserRequests() }, 1000)
         return () => {
           clearInterval(timer)
           clearInterval(bindTimer)
           clearInterval(retry)
           clearInterval(themeTimer)
+          clearInterval(browserOpenTimer)
           window.removeEventListener('focus', refreshVisible)
           document.removeEventListener('visibilitychange', refreshVisible)
           if (unsubWorkspaces !== null) unsubWorkspaces()
@@ -10358,6 +10404,9 @@ window.__ModuleLoader__.load({
           scope.effect(() => () => setSidebarRightService(null), 'remote-deck: sidebarRight handle')
         })
         ctx.inject(['sidebarRightTabs'], (scope) => {
+          setSidebarRightTabsService(scope.sidebarRightTabs || null)
+          scope.effect(() => () => setSidebarRightTabsService(null), 'remote-deck: sidebarRightTabs handle')
+
           adoptConfigForms(scope)
           scope.effect(() => scope.sidebarRightTabs.register({
             id: REMOTE_FILES_ID,

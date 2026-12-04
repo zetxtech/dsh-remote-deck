@@ -26,6 +26,7 @@ import { readSshConfig } from './lib/ssh-config.js'
 import { MemoryService } from './lib/memory/index.js'
 import { TerminalManager } from './lib/terminal.js'
 import { portForwardToolSpec } from './lib/tool-forward.js'
+import { BrowserOpenQueue } from './lib/browser-open.js'
 import { errorText, slugFor } from './lib/util.js'
 import { renderBashResult, renderPromoted, resolveWorkdir } from './lib/bash-result.js'
 
@@ -161,6 +162,7 @@ export function apply(ctx) {
   memory.install(ctx.workingDirectory)
 
   const forwards = new ForwardManager({ hostFor, secrets, dataDir: DATA_DIR, onLog: debug })
+  const browserOpenQueue = new BrowserOpenQueue()
   const terminals = new TerminalManager({ hostFor, secrets, onLog: debug })
   // --- ctx.fs routing -------------------------------------------------------
   const restoreFs = routing.installFs(ctx.fs)
@@ -465,8 +467,8 @@ export function apply(ctx) {
     resolveSession,
     forwards,
     hostNameFor: (connectionId) => store.get(connectionId)?.name,
+    openBrowser: (url) => browserOpenQueue.enqueue(url),
   }))
-
   // --- subprocess patch: remote ripgrep and the remote sidebar terminal -----
   const subprocessService = ctx.get('subprocess')
   const originalSpawn = subprocessService !== undefined && typeof subprocessService.spawn === 'function'
@@ -633,6 +635,7 @@ export function apply(ctx) {
     testConnection,
     terminals,
     forwards,
+    browserOpenQueue,
     assetDir: ASSET_DIR,
     memory,
 

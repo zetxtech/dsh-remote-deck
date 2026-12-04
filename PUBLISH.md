@@ -16,9 +16,9 @@
 ```sh
 npm run check && npm test        # 本地先过一遍
 # 更新 package.json 的 version 与 CHANGELOG.md 的对应段落
-git add -A && git commit -m "release: 1.46.1"
-git tag -a v1.46.1 -m "Remote Deck 1.46.1"
-git push origin main && git push origin v1.46.1
+git add -A && git commit -m "release: 1.47.0"
+git tag -a v1.47.0 -m "DSH Remote Deck 1.47.0"
+git push origin main && git push origin v1.47.0
 ```
 
 `.github/workflows/release.yml` 随后会：校验 → 测试 → 打包 → 建 GitHub Release（附
