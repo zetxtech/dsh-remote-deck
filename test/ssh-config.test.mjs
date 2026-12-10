@@ -38,6 +38,8 @@ Host vm01
   User root
   Port 2222
   IdentityFile /home/me/.ssh/id_ed25519
+  ForwardAgent yes
+  ForwardX11 yes
   ProxyJump bastion
 
 Host vm02
@@ -51,9 +53,12 @@ Host vm02
   assert.equal(first.port, 2222)
   assert.equal(first.identityFile, '/home/me/.ssh/id_ed25519')
   assert.equal(first.proxy, 'jump:bastion')
+  assert.equal(first.agentForward, true)
+  assert.equal(first.x11Forward, true)
   const second = hosts.find((row) => row.alias === 'vm02')
   assert.equal(second.port, 22)
   assert.equal(second.user, '')
+  assert.equal(second.x11Forward, false)
 })
 
 test('skips wildcard aliases and Match blocks', () => {

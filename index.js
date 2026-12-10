@@ -16,8 +16,11 @@ import { homedir } from 'node:os'
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { CODEMIRROR_ASSET_FILES, createApi } from './lib/api.js'
+import { resolveRemoteFileAction } from './lib/deliverables.js'
+import { resolveSshAgent } from './lib/ssh-agent.js'
 import { ConnectionStore, RemoteHost, Secrets, ssh2SelfTest } from './lib/connection.js'
 import { ForwardManager } from './lib/forwards.js'
+import { HostKeyTrust } from './lib/host-keys.js'
 import { installWorkspacePromptGuide } from './lib/guide.js'
 import { installRemoteShells, shellProbeCommand } from './lib/remote-shells.js'
 import { createSshTerminalHandle, installTerminalRedirect } from './lib/remote-terminal.js'
@@ -27,7 +30,7 @@ import { MemoryService } from './lib/memory/index.js'
 import { TerminalManager } from './lib/terminal.js'
 import { portForwardToolSpec } from './lib/tool-forward.js'
 import { BrowserOpenQueue } from './lib/browser-open.js'
-import { errorText, slugFor } from './lib/util.js'
+import { errorText, fsError, slugFor } from './lib/util.js'
 import { renderBashResult, renderPromoted, resolveWorkdir } from './lib/bash-result.js'
 
 const PLUGIN_DIR = dirname(fileURLToPath(import.meta.url))
@@ -44,7 +47,7 @@ function isInsidePath(child, root) {
   return rel.length > 0 && !rel.startsWith('..') && !isAbsolute(rel)
 }
 
-const BUILD = '1.47.0'
+const BUILD = '1.48.0'
 const diagnostics = { pid: process.pid, ssh2: 'pending', ssh2Error: '', checkedAt: 0 }
 void ssh2SelfTest().then((result) => {
   diagnostics.ssh2 = result.ok ? 'ok' : 'failed'
@@ -95,6 +98,13 @@ export function apply(ctx) {
   const store = new ConnectionStore({ dataDir: DATA_DIR, legacyDir: LEGACY_DIR })
   const secrets = new Secrets({ dataDir: DATA_DIR, legacyDir: LEGACY_DIR, credentials: ctx.get('credentials') })
   const hosts = new Map()
+  const hostKeyTrust = new HostKeyTrust({ dataDir: DATA_DIR })
+  const resolveHop = (hop) => store.list().find((row) => {
+    if (row.name === hop.host) return true
+    if (row.host !== hop.host) return false
+    if (hop.user.length > 0 && row.username !== hop.user) return false
+    return row.port === hop.port
+  })
 
   const hostFor = (id) => {
     let host = hosts.get(id)
@@ -103,18 +113,15 @@ export function apply(ctx) {
       if (record === undefined) return undefined
       host = new RemoteHost(record, {
         onLog: debug,
+        hostKeyTrust,
+        resolveAgent: (record) => resolveSshAgent({ agentPath: record.agentPath }),
         onConnected: (connected) => {
           void forwards.restoreFor(connected.record.id)
         },
         // A ProxyJump hop reuses the credentials of the configured connection it
         // names (by alias, or by host/port/user), so a bastion does not need a
         // second copy of its key in the store.
-        resolveHop: (hop) => store.list().find((row) => {
-          if (row.name === hop.host) return true
-          if (row.host !== hop.host) return false
-          if (hop.user.length > 0 && row.username !== hop.user) return false
-          return row.port === hop.port
-        }),
+        resolveHop,
       })
       hosts.set(id, host)
     } else {
@@ -140,6 +147,7 @@ export function apply(ctx) {
   const routing = new Routing({
     workspaceRoot: WORKSPACE_ROOT,
     legacyRoots: [LEGACY_WORKSPACE_ROOT],
+    localRoots: [join(DATA_DIR, 'open-cache')],
     hostFor,
     ensureConnected,
     getRegistry: () => ctx.get('workspaceRegistry'),
@@ -579,30 +587,39 @@ export function apply(ctx) {
 
   const testConnection = async (input) => {
     const record = {
-      id: 'test-' + randomBytes(4).toString('hex'),
+      id: typeof input.id === 'string' && store.get(input.id) ? input.id : 'test-' + randomBytes(4).toString('hex'),
       name: String(input.name || 'test'),
       host: String(input.host || '').trim(),
       port: Number(input.port) || 22,
       username: String(input.username || '').trim() || 'root',
       authType: input.authType === 'password' ? 'password' : 'key',
       privateKeyPath: String(input.privateKeyPath || '').trim(),
+      jump: String(input.jump || '').trim(),
+      hostKeyFingerprint: input.hostKeyFingerprint,
+      agentForward: input.agentForward === true,
+      agentPath: String(input.agentPath || '').trim(),
+      x11Forward: input.x11Forward === true,
+      x11Display: String(input.x11Display || '').trim(),
       color: 'blue',
     }
     if (record.host.length === 0) throw new Error('host is required')
     const tempSecrets = {
-      get: async (_id, kind) => {
-        if (kind === 'PASSWORD') return typeof input.password === 'string' && input.password.length > 0 ? input.password : null
-        return typeof input.passphrase === 'string' && input.passphrase.length > 0 ? input.passphrase : null
+      get: async (id, kind) => {
+        const value = kind === 'PASSWORD' ? input.password : input.passphrase
+        if (id === record.id && typeof value === 'string' && value.length > 0) return value
+        return secrets.get(id, kind)
       },
       set: async () => {},
       clear: async () => {},
       describe: async () => ({ password: Boolean(input.password), passphrase: Boolean(input.passphrase) }),
     }
-    const host = new RemoteHost(record, {})
+    const host = new RemoteHost(record, { hostKeyTrust, resolveHop, resolveAgent: (value) => resolveSshAgent({ agentPath: value.agentPath }) })
     try {
       await host.connect(tempSecrets)
       const status = host.status()
-      return { latencyMs: status.latencyMs ?? null, sys: status.sys ?? null }
+      if (status.agentForwardError) throw fsError('REMOTE_DECK_AGENT_FORWARD_FAILED', status.agentForwardError)
+      if (status.x11ForwardError) throw fsError('REMOTE_DECK_X11_FORWARD_FAILED', status.x11ForwardError)
+      return { latencyMs: status.latencyMs ?? null, sys: status.sys ?? null, agentForward: record.agentForward === true, x11Forward: record.x11Forward === true }
     } finally {
       host.dispose()
     }
@@ -633,7 +650,13 @@ export function apply(ctx) {
     dataDir: DATA_DIR,
     readSshConfig,
     testConnection,
+    hostKeyTrust,
     terminals,
+    resolveFileAction: (actionUrl, sessionId, signal) => resolveRemoteFileAction({ ctx, routing, actionUrl, sessionId, signal }),
+    desktopOpen: async (path, signal) => {
+      if (!ctx.desktopFiles || typeof ctx.desktopFiles.open !== 'function') throw new Error('Opening files on this desktop is unavailable.')
+      await ctx.desktopFiles.open({ path }, signal)
+    },
     forwards,
     browserOpenQueue,
     assetDir: ASSET_DIR,

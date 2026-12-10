@@ -1,6 +1,6 @@
 {
   "name": "dsh-remote-deck",
-  "version": "1.47.0",
+  "version": "1.48.0",
   "private": false,
   "type": "module",
   "description": "Agent-driven SSH workspaces for DSH, with automatic service forwarding, browser access, environment-aware Remote Memory and integrated remote development tools.",
@@ -42,8 +42,9 @@
     "LICENSE"
   ],
   "scripts": {
-    "check": "node --check index.js && node --check client.js && node scripts/check-manifest.mjs && node scripts/check-i18n.mjs && node scripts/check-client.mjs",
+    "check": "node --check index.js && node --check client.js && node scripts/check-manifest.mjs && node scripts/check-i18n.mjs && node scripts/check-client.mjs && node scripts/sync-client-helpers.mjs --check",
     "i18n:sync": "node scripts/sync-i18n.mjs",
+    "client:sync": "node scripts/sync-client-helpers.mjs",
     "test": "node --test",
     "pack:dry": "npm pack --dry-run"
   },

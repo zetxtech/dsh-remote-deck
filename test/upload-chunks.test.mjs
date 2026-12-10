@@ -51,7 +51,7 @@ const RECORD = {
   color: 'blue',
 }
 
-const MODES = { dir: 0o040755, file: 0o100644 }
+const MODES = { dir: 0o040755, file: 0o100644, link: 0o120777 }
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** The temporary file the route is expected to use for `name`. */
@@ -66,7 +66,7 @@ function attrsOf(node) {
     mtime: 0,
     isDirectory: () => node.type === 'dir',
     isFile: () => node.type === 'file',
-    isSymbolicLink: () => false,
+    isSymbolicLink: () => node.type === 'link',
   }
 }
 
@@ -139,7 +139,8 @@ function makeSftp(initial, options = {}) {
       if (failure !== null) return callback(failure)
       const gate = gateFor('open', path, flags)
       const done = () => {
-        if (flags === 'w') {
+        if (flags === 'wx') {
+          if (nodes.has(path)) return callback(Object.assign(new Error('exists'), { code: 4 }))
           if (parentMissing(path)) return callback(notFound(posix.dirname(path)))
           nodes.set(path, { type: 'file', content: Buffer.alloc(0) })
         } else if (nodes.has(path) !== true) {
@@ -237,8 +238,8 @@ function withToken(headers, token) {
   return headers
 }
 
-function queryOf({ dir = '/d', name = 'big.bin' }) {
-  return `path=${encodeURIComponent(dir)}&name=${encodeURIComponent(name)}`
+function queryOf({ dir = '/d', name = 'big.bin', uploadId = '' }) {
+  return `path=${encodeURIComponent(dir)}&name=${encodeURIComponent(name)}&uploadId=${encodeURIComponent(uploadId)}`
 }
 
 function statusRequest(base, options = {}) {
@@ -340,12 +341,12 @@ test('status answers 0 without creating anything until a part arrives', async ()
     const after = await statusRequest(api.base)
     assert.deepEqual(await bodyOf(after), { ok: true, exists: true, received: 5 })
     assert.deepEqual(api.calls, [
-      ['stat', '/d/' + tempName('big.bin')],
-      ['stat', '/d/' + tempName('big.bin')],
-      ['open', '/d/' + tempName('big.bin'), 'w'],
+      ['lstat', '/d/' + tempName('big.bin')],
+      ['lstat', '/d/' + tempName('big.bin')],
+      ['open', '/d/' + tempName('big.bin'), 'wx'],
       ['write', '/d/' + tempName('big.bin'), 0, 5],
       ['close', '/d/' + tempName('big.bin')],
-      ['stat', '/d/' + tempName('big.bin')],
+      ['lstat', '/d/' + tempName('big.bin')],
     ])
     assert.equal(api.ensures(), 3, 'every chunk request makes sure the connection is up')
   } finally {
@@ -362,7 +363,7 @@ test('a first part at 0 creates the temporary file and later parts append', asyn
     assert.deepEqual(await bodyOf(await partRequest(api.base, { offset: 4, data: Buffer.from('ef') })), { ok: true, received: 6 })
     const temp = '/d/' + tempName('big.bin')
     assert.equal(api.nodes.get(temp).content.toString('utf8'), 'abcdef')
-    assert.deepEqual(api.calls.filter((call) => call[0] === 'open'), [['open', temp, 'w'], ['open', temp, 'r+']])
+    assert.deepEqual(api.calls.filter((call) => call[0] === 'open'), [['open', temp, 'wx'], ['open', temp, 'r+']])
     assert.deepEqual(api.calls.filter((call) => call[0] === 'write').map((call) => call[2]), [0, 4])
 
     // Offset 0 always rebuilds: a resumed upload may deliberately start over.
@@ -630,6 +631,43 @@ test('a client that walks away mid-part gets no response and breaks nothing', as
     const after = await statusRequest(api.base)
     assert.equal(after.status, 200)
     assert.equal((await bodyOf(after)).received, 3, 'the part was written before the client vanished')
+  } finally {
+    await api.close()
+  }
+})
+
+test('same destination uploads have distinct temporary files and offsets', async () => {
+  const api = await startApi({ '/d': { type: 'dir' } })
+  const a = 'a'.repeat(32)
+  const b = 'b'.repeat(32)
+  try {
+    const responses = await Promise.all([
+      partRequest(api.base, { uploadId: a, data: Buffer.from('aaa') }),
+      partRequest(api.base, { uploadId: b, data: Buffer.from('bbbb') }),
+    ])
+    assert.deepEqual(responses.map(response => response.status), [200, 200])
+    assert.equal((await bodyOf(await statusRequest(api.base, { uploadId: a }))).received, 3)
+    assert.equal((await bodyOf(await statusRequest(api.base, { uploadId: b }))).received, 4)
+    assert.equal((await partRequest(api.base, { uploadId: a, data: Buffer.from('reset') })).status, 409)
+    assert.equal((await jsonRequest(api.base, 'commit', { uploadId: a })).status, 200)
+    assert.equal((await jsonRequest(api.base, 'commit', { uploadId: b })).status, 409)
+    assert.equal(api.nodes.get('/d/big.bin').content.toString(), 'aaa')
+    assert.equal(api.nodes.get(uploadTempPath('/d', 'big.bin', b)).content.toString(), 'bbbb')
+  } finally {
+    await api.close()
+  }
+})
+
+test('symbolic links in temporary upload paths are refused before open', async () => {
+  const uploadId = 'a'.repeat(32)
+  const temp = uploadTempPath('/d', 'big.bin', uploadId)
+  const api = await startApi({ '/d': { type: 'dir' }, [temp]: { type: 'link' } })
+  try {
+    assert.equal((await partRequest(api.base, { uploadId, data: Buffer.from('unsafe') })).status, 400)
+    assert.equal((await statusRequest(api.base, { uploadId })).status, 400)
+    assert.equal((await jsonRequest(api.base, 'commit', { uploadId })).status, 400)
+    assert.equal(api.calls.some(call => call[0] === 'open' || call[0] === 'write'), false)
+    assert.equal(api.nodes.get(temp).type, 'link')
   } finally {
     await api.close()
   }

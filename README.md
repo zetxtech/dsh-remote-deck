@@ -10,7 +10,7 @@ DSH Remote Deck connects real project folders on SSH hosts to DSH workspaces. Yo
 - **Automatic machine and project profiles.** With Remote Memory enabled, identify the operating system, resources and development tools; scan repositories, technology stacks, project documentation and common run commands.
 - **Remote Memory across sessions.** Keep plugin-wide, machine-specific and workspace-specific knowledge, combined with automatically generated environment summaries.
 - **Native DSH terminal integration.** Detect available remote shells and make the right shell available in DSH's terminal for each workspace.
-- **Reliable remote file workflows.** Preserve text encoding and line endings, recover editor drafts, resume large uploads, and manage local and remote downloads together.
+- **Reliable remote file workflows.** Preserve text encoding and line endings, recover editor drafts, resume large uploads, deliver finished files through DSH deliverable cards, and manage local and remote downloads together.
 - **Built on standard SSH.** Remote hosts need an SSH server and Bash; no additional agent or resident service is required.
 
 ## Screens
@@ -40,7 +40,7 @@ dsh plugin add dsh-remote-deck
 To pin a specific published version, use an npm version selector:
 
 ~~~sh
-dsh plugin add dsh-remote-deck@1.47.0
+dsh plugin add dsh-remote-deck@1.48.0
 ~~~
 
 To test repository code that has not been published to npm yet, install from GitHub:
@@ -68,6 +68,10 @@ After installation, quit DSH completely and start it again. The **SSH** chip wil
 5. Use **Test connection**, then save and connect.
 
 You can enable automatic connection for a host when DSH starts. It is optional and off by default.
+
+SSH Agent and X11 forwarding are independent per-host switches and are off by default. For Git and SSH operations on the remote host, you can enable **SSH Agent forwarding** in the machine settings. DSH Remote Deck detects the local `SSH_AUTH_SOCK` by default, supports the Windows OpenSSH Agent named pipe and Pageant (`pageant`), and accepts an explicit agent socket path. Importing `~/.ssh/config` also reads `ForwardAgent` and `IdentityAgent`.
+
+For remote GUI applications, enable **X11 forwarding** independently. DSH Remote Deck reads the local `DISPLAY` and `XAUTHORITY` variables, and the display can also be entered per host. On Windows use VcXsrv or Xming; on macOS use XQuartz. The remote SSH server must allow `X11Forwarding` and have `xauth` installed. Importing `~/.ssh/config` reads `ForwardX11`.
 
 ### 3. Create a remote workspace
 
@@ -109,6 +113,12 @@ Text files open in the remote editor. It supports auto-save and recoverable draf
 Large uploads are sent in chunks. If a connection drops or the page is reloaded, you can select the same source file again and continue from the bytes already received. Before a directory download starts, its file count, size and unreadable entries are checked. When an upload fails, you can skip the file, skip its folder or stop the task.
 
 Local and remote downloads share one progress panel. It shows progress, transfer speed and remaining time, and lets you cancel a download or review recent history. By default, DSH asks where to save each download. To reuse a destination, open **Settings → DSH Remote Deck → Download management** and choose a fixed folder.
+
+### Delivering files from a remote workspace
+
+When a separate file is useful, the agent can call DSH's `present` tool after the file is final. DSH shows a deliverable card in the conversation with preview and open actions. The card references the source file in the remote workspace; it does not create a second local copy. Keep a persistent source file in the workspace, and follow the repository's own `AGENTS.md`, skills and user instructions for where reports and documents belong.
+
+The card appears after the turn ends. If a file needs review earlier, the agent can link its absolute remote path in the message. For a local copy, use the deliverable card's download action or **Remote Files → Download**. **Open in a local app** downloads a temporary copy on demand; the original remains on the remote host. This is a real transfer to the machine running DSH: the native save dialog chooses the destination, while the existing progress panel and download history track the transfer. Deliverables are not copied to the local machine by default.
 
 ### Agent-driven service forwarding and browser access
 

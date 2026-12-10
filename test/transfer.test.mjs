@@ -11,7 +11,7 @@ import { EventEmitter } from 'node:events'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { Readable, Writable } from 'node:stream'
+import { Readable } from 'node:stream'
 import { createApi } from '../lib/api.js'
 
 const TOKEN = 'test-token'
@@ -28,8 +28,8 @@ const RECORD = {
 
 function makeSftp({ written, isDirectory, existing }) {
   const attrsFor = (path) => ({
-    isDirectory: () => isDirectory(path),
-    isFile: () => !isDirectory(path),
+    isDirectory: () => !written.has(path) && isDirectory(path),
+    isFile: () => written.has(path) || !isDirectory(path),
     size: 0,
     mtime: 0,
   })
@@ -56,16 +56,28 @@ function makeSftp({ written, isDirectory, existing }) {
       }
       callback(null, attrs)
     },
-    createWriteStream(path) {
-      // A real SFTP write stream opens with 'w', so an overwrite starts empty.
-      written.delete(path)
-      const sink = new Writable({
-        write(chunk, _encoding, done) {
-          written.set(path, Buffer.concat([written.get(path) ?? Buffer.alloc(0), Buffer.from(chunk)]))
-          done()
-        },
-      })
-      return sink
+    open(path, flags, mode, callback) {
+      if (flags !== 'wx' || known(path)) return callback(Object.assign(new Error('exists'), { code: 4 }))
+      written.set(path, Buffer.alloc(0))
+      callback(null, path)
+    },
+    write(path, buffer, offset, length, position, callback) {
+      const next = Buffer.alloc(position + length)
+      written.get(path).copy(next)
+      buffer.copy(next, position, offset, offset + length)
+      written.set(path, next)
+      callback(null)
+    },
+    close(path, callback) { callback(null) },
+    rename(from, to, callback) {
+      if (!written.has(from)) return callback(missing(from))
+      written.set(to, written.get(from))
+      written.delete(from)
+      callback(null)
+    },
+    unlink(path, callback) {
+      if (!written.delete(path)) return callback(missing(path))
+      callback(null)
     },
   }
 }

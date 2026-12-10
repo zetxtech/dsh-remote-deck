@@ -1,5 +1,5 @@
 ﻿import assert from 'node:assert/strict'
-import { generateKeyPairSync } from 'node:crypto'
+import { createHash, generateKeyPairSync } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { after, before, describe, test } from 'node:test'
 import { dirname, resolve } from 'node:path'
@@ -105,7 +105,7 @@ before(async () => {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
   port = server.address().port
   host = new RemoteHost(
-    { id: 'mock', name: 'mock', host: '127.0.0.1', port, username: 'test', authType: 'password' },
+    { id: 'mock', name: 'mock', host: '127.0.0.1', port, username: 'test', authType: 'password', hostKeyFingerprint: 'SHA256:' + createHash('sha256').update(ssh2.utils.parseKey(privateKey).getPublicSSH()).digest('base64').replace(/=+$/, '') },
     {},
   )
   await host.connect({ get: async () => 'secret' })

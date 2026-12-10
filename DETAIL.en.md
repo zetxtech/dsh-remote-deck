@@ -14,10 +14,12 @@ DSH Remote Deck connects real project folders to DSH workspaces. Your agent can 
 ## What you can do
 
 - **Agent-driven service access.** Detect listening ports on the remote host, allocate a local port, create an SSH forward and open the service in DSH's browser. Agent-created forwards are restored after SSH reconnects.
+- **SSH session forwarding.** Independently enable local SSH Agent forwarding for remote Git/SSH operations and X11 forwarding for remote GUI applications on each host.
 - **Automatic environment profiles.** Identify the remote OS, CPU, memory and development tools; scan repositories, technology stacks, project documentation and common run commands.
 - **Remote Memory across sessions.** Keep plugin-wide, machine-specific and workspace-specific notes, combined with automatically generated environment summaries.
 - **Native DSH terminal integration.** Detect available remote shells and make the appropriate shell available for each workspace.
 - **Reliable file workflows.** Preserve text encodings and line endings, recover editor drafts, resume large uploads, and manage local and remote downloads together.
+- **Remote file delivery.** Present finished remote files as DSH deliverable cards; use the existing Remote Files download flow when a local copy is explicitly requested.
 - **Standard SSH deployment.** Remote hosts need an SSH server and Bash; no additional agent or resident service is required.
 
 ## Set up
@@ -27,8 +29,7 @@ DSH Remote Deck connects real project folders to DSH workspaces. Your agent can 
    ~~~sh
    dsh plugin add dsh-remote-deck
    ~~~
-   To pin a release, run: dsh plugin add dsh-remote-deck@1.47.0.
-   To pin a release, use \`dsh plugin add dsh-remote-deck@1.47.0\`.
+   To pin a release, use `dsh plugin add dsh-remote-deck@1.48.0`.
 2. Quit DSH completely and start it again.
 3. Open the SSH chip, add a host and test the connection.
 4. Create a workspace from a folder on that host, then open it from the DSH sidebar.

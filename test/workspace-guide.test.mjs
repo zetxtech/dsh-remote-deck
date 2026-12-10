@@ -206,6 +206,19 @@ test('the guide text names the host and the remote path for a remote Session', (
     assert.match(section, /`grep`/)
     assert.match(section, /`glob`/)
     assert.match(section, /preview/)
+    assert.match(section, /## Delivering files/)
+    assert.match(section, /AGENTS\.md/)
+    assert.match(section, /applicable skills/)
+    assert.match(section, /project rules take precedence/)
+    assert.match(section, /`present`/)
+    assert.match(section, /files: \[\{ path, description \}\]/)
+    assert.match(section, /does not create a local copy/)
+    assert.match(section, /If the tool is unavailable, link the absolute remote POSIX path/)
+    assert.match(section, /Do not copy deliverables to the machine running DSH by default/)
+    assert.match(section, /explicitly requests a local copy/)
+    assert.match(section, /Remote Files download flow/)
+    assert.match(section, /transfer progress and history/)
+    assert.match(section, /absolute remote POSIX path/)
 
     assert.notEqual(runtime, '')
     assert.match(runtime, /dev-box/)
@@ -225,6 +238,35 @@ test('the guide text names the host and the remote path for a remote Session', (
     const anonymousContext = { agent: { session: {} } }
     assert.match(anonymous.section(anonymousContext), /remote host/)
     assert.match(anonymous.context(anonymousContext), /SSH host/)
+  } finally {
+    rmSync(workspaceRoot, { recursive: true, force: true })
+  }
+})
+
+test('delivery guidance follows a Session as it switches between local and remote workspaces', () => {
+  const workspaceRoot = remoteWorkspaceRoot()
+  try {
+    const routing = new Routing({ workspaceRoot, legacyRoots: [], hostFor: () => undefined })
+    const agent = { session: { cwd: '/tmp/local-project' } }
+    const context = { agent, scope: agent }
+    const guide = createWorkspacePromptGuide({
+      directoryOf: (current) => current.session.cwd,
+      resolveTarget: (cwd) => routing.resolveTarget(cwd, undefined),
+      hostNameFor: (connectionId) => (connectionId === 'conn1' ? 'dev-box' : undefined),
+    })
+
+    assert.equal(guide.section(context), '')
+    assert.equal(guide.context(context), '')
+
+    agent.session.cwd = '/data/ws'
+    const remoteSection = guide.section(context)
+    assert.match(remoteSection, /## Delivering files/)
+    assert.match(remoteSection, /`present`/)
+    assert.match(remoteSection, /AGENTS\.md/)
+
+    agent.session.cwd = '/tmp/local-project'
+    assert.equal(guide.section(context), '')
+    assert.equal(guide.context(context), '')
   } finally {
     rmSync(workspaceRoot, { recursive: true, force: true })
   }
